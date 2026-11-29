@@ -62,6 +62,9 @@ jobs:
       - name: JVM 正则表达式参考矩阵
         run: java scripts/RegexJvmProbe.java
 
+      - name: Kotlin Wasm 与 JVM 正则匹配行为差分测试
+        run: bun scripts/regex-match-behavior.mjs
+
       - name: 类型检查、GKD 订阅校验与构建
         run: bun run build
 
