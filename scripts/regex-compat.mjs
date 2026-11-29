@@ -69,7 +69,7 @@ const patterns = [
 patterns.push(
   {
     name: 'Unicode number category',
-    pattern: String.raw`\\p{N}+`,
+    pattern: String.raw`\p{N}+`,
     required: false,
   },
   {
