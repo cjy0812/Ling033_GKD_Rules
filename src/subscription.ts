@@ -7,7 +7,7 @@ export default defineGkdSubscription({
   id: 233,
   name: 'L自用GKD订阅',
   version: 0,
-  author: '⚠警告',
+  author: 'Ling',
   checkUpdateUrl: './gkd.version.json5',
   supportUri: 'https://github.com/cjy0812/Ling033_GKD_Rules/issues/new/choose',
   categories,
