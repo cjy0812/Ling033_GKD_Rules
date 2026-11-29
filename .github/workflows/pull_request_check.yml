@@ -41,11 +41,26 @@ jobs:
       - name: 安装依赖
         run: bun install --frozen-lockfile
 
+      - name: 确认没有遗留 Node.js / pnpm 工具链
+        run: |
+          test ! -e pnpm-lock.yaml
+          test ! -e pnpm-workspace.yaml
+          if grep -R -nE 'pnpm|setup-node|node-version|tsx|tsc|biome|simple-git-hooks|lint-staged|commitlint' package.json bunfig.toml tsconfig.json .github/workflows .githooks scripts src; then
+            echo "Legacy Node.js/pnpm tooling remains"
+            exit 1
+          fi
+
       - name: 类型检查与 GKD 订阅校验
         run: bun run check
 
       - name: 构建订阅
         run: bun run build
+
+      - name: 验证 Release 版本号读取
+        run: |
+          version=$(bun -e "import('@gkd-kit/tools').then((m) => m.stdoutGkdVersion());")
+          test -n "$version"
+          echo "Bun release version: $version"
 
       - name: 检查生成产物已同步提交
         run: git diff --exit-code -- README.md dist
