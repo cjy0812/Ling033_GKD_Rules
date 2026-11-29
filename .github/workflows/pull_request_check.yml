@@ -36,7 +36,10 @@ jobs:
       - name: 配置 Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.5
+          bun-version-file: .bun-version
+
+      - name: 确认 Bun 内置 Lint 可用
+        run: bun --help | grep -q lint
 
       - name: 安装依赖
         run: bun install --frozen-lockfile
