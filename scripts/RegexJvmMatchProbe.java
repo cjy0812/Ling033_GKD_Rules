@@ -9,9 +9,11 @@ public final class RegexJvmMatchProbe {
     private static String decode(String value) {
         return new String(Base64.getDecoder().decode(value), StandardCharsets.UTF_8);
     }
+
     private static String encode(String value) {
         return Base64.getEncoder().encodeToString(value.getBytes(StandardCharsets.UTF_8));
     }
+
     public static void main(String[] args) throws Exception {
         int count = 0;
         for (String line : Files.readAllLines(Path.of(args[0]), StandardCharsets.UTF_8)) {
@@ -29,8 +31,8 @@ public final class RegexJvmMatchProbe {
                 System.exit(2);
                 return;
             }
-            System.out.println(encode(name) + "\\t" + encode(regex) + "\\t" + encode(input)
-                + "\\t" + encode(expected) + "\\t" + encode(Boolean.toString(actual)));
+            System.out.println(String.join("\\t", encode(name), encode(regex), encode(input),
+                encode(expected), encode(Boolean.toString(actual))));
             count++;
         }
         System.err.println("JVM_MATCH_CASES " + count);
