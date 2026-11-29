@@ -1,4 +1,3 @@
-import { Selector } from '@gkd-kit/selector';
 import * as tools from '@gkd-kit/tools';
 import * as selector from '@gkd-kit/selector';
 import * as wasmMatches from '@gkd-kit/wasm_matches';
@@ -8,7 +7,13 @@ console.log('selector exports:', Object.keys(selector));
 console.log('wasm_matches exports:', Object.keys(wasmMatches));
 console.log('wasm_matches default type:', typeof wasmMatches.default);
 console.log('wasm_matches default keys:', wasmMatches.default && Object.keys(wasmMatches.default as object));
-console.log('Selector static methods:', Object.getOwnPropertyNames(Selector));
+const SelectorApi = (selector as any).Selector;
+console.log('Selector runtime type:', typeof SelectorApi);
+console.log('Selector own keys:', Object.getOwnPropertyNames(SelectorApi ?? {}));
+console.log('Selector prototype keys:', Object.getOwnPropertyNames(SelectorApi?.prototype ?? {}));
+console.log('Selector companion:', SelectorApi?.Companion && Object.getOwnPropertyNames(SelectorApi.Companion));
+const compile = SelectorApi?.compile ?? SelectorApi?.Companion?.compile;
+if (typeof compile !== 'function') throw new Error('No public Selector.compile API in installed @gkd-kit/selector@0.5.22');
 
 const patterns = [
   String.raw`\\d+`,
@@ -32,7 +37,7 @@ let passed = 0;
 for (const pattern of patterns) {
   const source = `[text~=${JSON.stringify(pattern)}]`;
   try {
-    Selector.compile(source).value;
+    compile.call(SelectorApi, source).value;
     passed++;
     console.log('REGEX_COMPILE_PASS', JSON.stringify(pattern));
   } catch (error) {
@@ -43,7 +48,7 @@ console.log(`REGEX_COMPILE_SUMMARY ${passed}/${patterns.length}`);
 
 for (const pattern of [String.raw`[`, String.raw`\\p{DefinitelyNotAProperty}`]) {
   try {
-    Selector.compile(`[text~=${JSON.stringify(pattern)}]`).value;
+    compile.call(SelectorApi, `[text~=${JSON.stringify(pattern)}]`).value;
     throw new Error(`Invalid regex unexpectedly accepted: ${pattern}`);
   } catch (error) {
     if (String(error).includes('unexpectedly accepted')) throw error;
