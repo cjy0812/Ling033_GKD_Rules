@@ -28,12 +28,8 @@
     "@gkd-kit/tools": "0.8.0",
     "json5": "2.2.3"
   },
-  "engines": {
-    "bun": ">=1.4.5"
-  },
   "devDependencies": {
     "@types/bun": "1.4.5"
   },
-  "packageManager": "bun@1.4.5",
   "trustedDependencies": []
 }
