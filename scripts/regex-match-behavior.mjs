@@ -1,14 +1,8 @@
 import * as SelectorModule from '@gkd-kit/selector';
-import * as WasmModule from '@gkd-kit/wasm_matches';
-import { readFile } from 'node:fs/promises';
-
-console.log('SELECTOR_EXPORTS', Object.keys(SelectorModule));
-console.log('SELECTOR_STATIC', Object.getOwnPropertyNames(SelectorModule.Selector ?? {}));
-console.log('SELECTOR_PROTO', Object.getOwnPropertyNames(SelectorModule.Selector?.prototype ?? {}));
-console.log('UPDATE_WASM_SOURCE', String(SelectorModule.updateWasmToMatches).slice(0, 2000));
-console.log('WASM_DEFAULT_TYPE', typeof WasmModule.default);
-console.log('WASM_DEFAULT_KEYS', Object.keys(WasmModule.default ?? {}));
-
-const fixtures = JSON.parse(await readFile(new URL('./regex-match-cases.json', import.meta.url), 'utf8'));
-console.log('BEHAVIOR_FIXTURE_COUNT', fixtures.length);
-throw new Error('Inspect published selector runtime API before implementing behavior probe');
+import WasmInit from '@gkd-kit/wasm_matches';
+console.log('SELECTOR_COMPANION_STATIC', Object.getOwnPropertyNames(SelectorModule.Selector.Companion ?? {}));
+console.log('SELECTOR_COMPANION_PROTO', Object.getOwnPropertyNames(Object.getPrototypeOf(SelectorModule.Selector.Companion ?? {})));
+const wasm = await WasmInit();
+console.log('WASM_INITIALIZED_EXPORTS', Object.keys(wasm ?? {}));
+console.log('WASM_TO_MATCHES', typeof wasm?.to_matches, typeof wasm?.toMatches);
+throw new Error('Inspect initialized Wasm matcher ABI before invoking it');
