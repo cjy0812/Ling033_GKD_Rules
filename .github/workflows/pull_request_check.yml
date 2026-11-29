@@ -33,38 +33,30 @@ jobs:
             exit 1
           fi
 
-      - name: 配置 pnpm 包管理器
-        uses: pnpm/action-setup@v6
-
-      - name: 配置 Node.js 运行环境
-        uses: actions/setup-node@v6
+      - name: 配置 Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          node-version: 24
-          cache: pnpm
+          bun-version: 1.4.5
 
       - name: 安装项目依赖
-        run: pnpm install
+        run: bun install
 
-      - name: 执行项目检查
-        run: pnpm run check
-
-      - name: 构建并验证生成产物
-        run: pnpm run build
+      - name: 检查类型、校验订阅并构建产物
+        run: bun run build
 
       - name: 检查生成产物已同步提交
         run: git diff --exit-code -- README.md dist
 
-      - name: 执行代码格式化
-        run: pnpm run format
+      - name: 检查代码格式
+        run: bun fmt --check
 
       - name: 执行代码静态检查
-        run: pnpm run lint
+        run: bun run lint
 
-      - name: 校验代码格式化结果
-        run: |
-          status=$(git status --porcelain)
-          if [ -n "$status" ]; then
-            echo "Something wasn’t formatted properly"
-            git --no-pager diff
-            exit 1
-          fi
+      - name: 上传 Bun 锁文件（迁移验证阶段）
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: bun-lockfile-bootstrap
+          path: bun.lock
+          if-no-files-found: warn
