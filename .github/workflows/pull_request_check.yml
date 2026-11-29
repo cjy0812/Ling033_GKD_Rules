@@ -66,5 +66,5 @@ jobs:
         run: bun fmt --check src scripts
 
       - name: 执行静态检查
-        run: bun lint --no-script --max-warnings 0
+        run: bun lint --max-warnings 0
 
