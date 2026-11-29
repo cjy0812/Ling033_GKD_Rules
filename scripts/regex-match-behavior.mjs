@@ -1,8 +1,8 @@
+import { readdir, readFile } from 'node:fs/promises';
 import * as SelectorModule from '@gkd-kit/selector';
 import WasmInit from '@gkd-kit/wasm_matches';
-console.log('SELECTOR_COMPANION_STATIC', Object.getOwnPropertyNames(SelectorModule.Selector.Companion ?? {}));
-console.log('SELECTOR_COMPANION_PROTO', Object.getOwnPropertyNames(Object.getPrototypeOf(SelectorModule.Selector.Companion ?? {})));
-const wasm = await WasmInit();
-console.log('WASM_INITIALIZED_EXPORTS', Object.keys(wasm ?? {}));
-console.log('WASM_TO_MATCHES', typeof wasm?.to_matches, typeof wasm?.toMatches);
-throw new Error('Inspect initialized Wasm matcher ABI before invoking it');
+console.log('WASM_DIST_FILES', await readdir('node_modules/@gkd-kit/wasm_matches/dist'));
+console.log('WASM_INSTANTIATE_SOURCE', (await readFile('node_modules/@gkd-kit/wasm_matches/dist/instantiate.mjs', 'utf8')).slice(0, 12000));
+console.log('SELECTOR_PROTO_MATCH_SOURCE', String(SelectorModule.Selector.prototype.match).slice(0, 4000));
+console.log('SELECTOR_PROTO_CONTEXT_SOURCE', String(SelectorModule.Selector.prototype.matchContext).slice(0, 4000));
+throw new Error('Inspect exact matcher implementation and wasm input');
