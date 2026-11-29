@@ -50,10 +50,7 @@ jobs:
             exit 1
           fi
 
-      - name: 类型检查与 GKD 订阅校验
-        run: bun run check
-
-      - name: 构建订阅
+      - name: 类型检查、GKD 订阅校验与构建
         run: bun run build
 
       - name: 验证 Release 版本号读取
