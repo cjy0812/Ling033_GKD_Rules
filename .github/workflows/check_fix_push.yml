@@ -27,6 +27,9 @@ jobs:
       - name: 执行项目检查
         run: bun run check
 
+      - name: Kotlin 正则表达式兼容性矩阵
+        run: bun scripts/regex-compat.mjs
+
       - name: 执行代码格式化
         run: bun fmt src scripts
 
