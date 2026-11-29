@@ -25,7 +25,7 @@ public final class RegexJvmProbe {
         "\\Gfoo",
         "\\cA",
         "\\N{LATIN CAPITAL LETTER A}",
-        "(?x)a # comment\\n b",
+        "(?x)a # comment\n b",
         "\\X"
     };
 
