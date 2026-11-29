@@ -36,13 +36,18 @@ jobs:
       - name: 提交自动修复结果
         id: commit
         run: |
-          git config --local user.email github-actions[bot]@users.noreply.github.com
-          git config --local user.name github-actions[bot]
-          git status --porcelain
-          git --no-pager diff
-          git commit -a -m "chore(actions): check_format_lint"
-        continue-on-error: true
+          if [ -n "$(git status --porcelain)" ]; then
+            git config --local user.email github-actions[bot]@users.noreply.github.com
+            git config --local user.name github-actions[bot]
+            git add -A
+            git --no-pager diff --cached
+            git commit -m "chore(actions): check_format_lint"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No auto-fixes were needed"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: 推送修复后的代码
-        if: ${{ steps.commit.outcome == 'success' }}
+        if: ${{ steps.commit.outputs.changed == 'true' }}
         run: git push origin "HEAD:${GITHUB_REF_NAME}"
