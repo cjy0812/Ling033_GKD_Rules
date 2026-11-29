@@ -53,6 +53,9 @@ jobs:
             exit 1
           fi
 
+      - name: 检查 GKD 正则运行时导出
+        run: bun scripts/inspect-regex-runtime.ts
+
       - name: 类型检查、GKD 订阅校验与构建
         run: bun run build
 
