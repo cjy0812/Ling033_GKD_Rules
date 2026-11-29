@@ -45,7 +45,7 @@ jobs:
         run: |
           test ! -e pnpm-lock.yaml
           test ! -e pnpm-workspace.yaml
-          if grep -R -nE 'pnpm|setup-node|node-version|tsx|tsc|biome|simple-git-hooks|lint-staged|commitlint' package.json bunfig.toml tsconfig.json .github/workflows .githooks scripts src; then
+          if grep -R -nE 'pnpm|setup-node|node-version|tsx|tsc|biome|simple-git-hooks|lint-staged|commitlint' package.json bunfig.toml tsconfig.json .github/workflows/build_release.yml .github/workflows/check_fix_push.yml .githooks scripts src; then
             echo "Legacy Node.js/pnpm tooling remains"
             exit 1
           fi
