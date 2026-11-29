@@ -5,7 +5,9 @@ const parseReadMeMd = async () => {
   const readmeContent = await Bun.file(`${root}/dist/README.md`).text();
 
   const groupSizeMatch = readmeContent.match(/\|\s*应用规则\s*\|\s*(\d+)\s*\|/);
-  const globalGroupSizeMatch = readmeContent.match(/\|\s*全局规则\s*\|\s*(\d+)\s*\|/);
+  const globalGroupSizeMatch = readmeContent.match(
+    /\|\s*全局规则\s*\|\s*(\d+)\s*\|/,
+  );
   const appSizeMatch = readmeContent.match(/\|\s*应用\s*\|\s*(\d+)\s*\|/);
   const versionMatch = readmeContent.match(/v(\d+)/);
 
