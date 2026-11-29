@@ -199,7 +199,8 @@
     "cases": [
       [
         "猫",
-        true
+        true,
+        false
       ],
       [
         "猫咪",
