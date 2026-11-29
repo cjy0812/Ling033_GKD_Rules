@@ -90,13 +90,9 @@ https://cdn.jsdelivr.net/gh/cjy0812/Ling033_GKD_Rules@main/dist/gkd.json5
 
 ## 配置环境
 
-请安装最新版 nodejs 和 pnpm 运行, 以及使用 vscode 打开项目
+请安装 Bun 1.4.5 或更高版本，以及使用 vscode 打开项目。Bun 同时提供 JavaScript/TypeScript 运行时、包管理器、类型检查器、格式化器和静态检查器。
 
-> [!IMPORTANT]
-> 选择器需要使用 nodejs@22 的 WasmGc 来校验 Java/Kotlin 正则表达式, 确保使用 nodejs>=22
-
-- nodejs>=**22** <https://nodejs.org/en/download>
-- pnpm>=9 <https://pnpm.io/zh/installation>
+- Bun >= **1.4.5** <https://bun.sh/docs/installation>
 - vscode <https://code.visualstudio.com>
 
 安装好后使用模板, 假设您刚刚使用 `Use this template` 创建的仓库是 `https://github.com/username/subscription`
@@ -106,13 +102,13 @@ https://cdn.jsdelivr.net/gh/cjy0812/Ling033_GKD_Rules@main/dist/gkd.json5
 ```shell
 git clone https://github.com/username/subscription
 cd subscription
-pnpm install
+bun install
 ```
 
-如果因为网络问题安装失败, 将上面的 `pnpm install` 换成下面命令使用 阿里镜像源 重新安装即可
+如果因为网络问题安装失败, 可以使用阿里镜像源重新安装：
 
 ```sh
-pnpm install --registry=https://registry.npmmirror.com
+bun install --registry=https://registry.npmmirror.com
 ```
 
 ![image](https://github.com/gkd-kit/gkd/assets/38517192/64f9da9d-8c6b-4a57-8fe8-ef13ef91346a)
@@ -121,11 +117,11 @@ pnpm install --registry=https://registry.npmmirror.com
 
 接下来下面所有的示例链接都基于 `username/subscription`, 请自行替换后打开
 
-`pnpm install` 用于安装依赖, 如果您的 [./package.json](./package.json) 发生变化, 则需要再次运行 `pnpm install`
+`bun install` 用于安装依赖。如果 [./package.json](./package.json) 发生变化，需要再次运行 `bun install`。
 
 ---
 
-如果您无法初始化 nodejs 环境, 那可以直接使用 github 网页编辑文件后在线提交, 点击下面链接即可在线编辑
+如果您无法安装或初始化 Bun 环境, 那可以直接使用 github 网页编辑文件后在线提交, 点击下面链接即可在线编辑
 
 <https://github.com/username/subscription/edit/main/src/subscription.ts>
 
@@ -148,9 +144,9 @@ pnpm install --registry=https://registry.npmmirror.com
 
 ## 格式修复
 
-我们使用 [prettier](https://github.com/prettier/prettier) 来格式化代码 和 [eslint](https://github.com/eslint/eslint) 来检测并修复代码错误
+项目使用 Bun 内置的 `bun fmt` 格式化代码，使用 `bun lint` 检测并修复代码问题，并使用 `bun check` 检查 TypeScript 类型。
 
-同时使用 [simple-git-hooks](https://github.com/toplenboren/simple-git-hooks) 在您提交代码时运行格式化和代码检测修复脚本
+安装依赖时会自动配置 Git hooks：提交前运行格式化和静态检查，推送前运行完整订阅校验。CI 也使用相同的 Bun 命令。
 
 当您的代码存在错误时, 它会阻止您提交代码并输出具体错误以供您手动修复后再次提交
 
