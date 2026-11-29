@@ -31,7 +31,7 @@ jobs:
         run: bun fmt src scripts
 
       - name: 执行代码静态检查与自动修复
-        run: bun lint --no-script --fix --max-warnings 0
+        run: bun lint --fix --max-warnings 0
 
       - name: 提交自动修复结果
         id: commit
