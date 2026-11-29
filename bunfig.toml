@@ -3,7 +3,7 @@
 trusted = ["esbuild"]
 
 [fmt]
-indentWidth = 2
+tabWidth = 2
 lineWidth = 80
 singleQuote = true
 trailingComma = "all"
