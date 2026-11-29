@@ -39,10 +39,7 @@ jobs:
           bun-version: 1.4.5
 
       - name: 安装依赖
-        run: bun install
-
-      - name: 导出 Bun 锁文件内容（迁移阶段）
-        run: base64 -w0 bun.lock
+        run: bun install --frozen-lockfile
 
       - name: 类型检查与 GKD 订阅校验
         run: bun run check
@@ -59,10 +56,3 @@ jobs:
       - name: 执行静态检查
         run: bun lint --no-script --max-warnings 0
 
-      - name: 保存首次生成的 Bun 锁文件
-        if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: bun-lockfile-bootstrap
-          path: bun.lock
-          if-no-files-found: warn
