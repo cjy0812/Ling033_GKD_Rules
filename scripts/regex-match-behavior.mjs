@@ -1,8 +1,12 @@
-import { readdir, readFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import * as SelectorModule from '@gkd-kit/selector';
 import WasmInit from '@gkd-kit/wasm_matches';
-console.log('WASM_DIST_FILES', await readdir('node_modules/@gkd-kit/wasm_matches/dist'));
-console.log('WASM_INSTANTIATE_SOURCE', (await readFile('node_modules/@gkd-kit/wasm_matches/dist/instantiate.mjs', 'utf8')).slice(0, 12000));
-console.log('SELECTOR_PROTO_MATCH_SOURCE', String(SelectorModule.Selector.prototype.match).slice(0, 4000));
-console.log('SELECTOR_PROTO_CONTEXT_SOURCE', String(SelectorModule.Selector.prototype.matchContext).slice(0, 4000));
-throw new Error('Inspect exact matcher implementation and wasm input');
+const wasmBytes = await readFile('node_modules/@gkd-kit/wasm_matches/dist/mod.wasm');
+const wasm = await WasmInit(wasmBytes);
+console.log('WASM_EXPORT_KEYS', Object.keys(wasm.exports));
+console.log('WASM_FUNCTIONS', Object.entries(wasm.exports).filter(([,v]) => typeof v === 'function').map(([k]) => k));
+console.log('SELECTOR_TRANSFORM_STATIC', Object.getOwnPropertyNames(SelectorModule.Transform ?? {}));
+console.log('SELECTOR_TRANSFORM_PROTO', Object.getOwnPropertyNames(SelectorModule.Transform?.prototype ?? {}));
+console.log('SELECTOR_MATCHOPTION', Object.getOwnPropertyNames(SelectorModule.MatchOption ?? {}));
+console.log('SELECTOR_QUERY_CONTEXT_PROTO', Object.getOwnPropertyNames(SelectorModule.QueryContext?.prototype ?? {}));
+throw new Error('Inspect initialized matcher exports');
