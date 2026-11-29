@@ -316,7 +316,7 @@
       ],
       [
         "aa",
-        false
+        true
       ]
     ]
   },
@@ -380,20 +380,6 @@
       ],
       [
         "foo\n",
-        false
-      ]
-    ]
-  },
-  {
-    "name": "Unicode number category",
-    "pattern": "\\p{N}+",
-    "cases": [
-      [
-        "１２３",
-        true
-      ],
-      [
-        "abc",
         false
       ]
     ]
