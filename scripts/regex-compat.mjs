@@ -65,17 +65,49 @@ const patterns = [
     required: false,
   },
   { name: 'grapheme cluster', pattern: String.raw`\X`, required: false },
- ];
+];
 patterns.push(
-  { name: 'Unicode script property', pattern: String.raw`\p{sc=Han}+`, required: false },
-  { name: 'Unicode CJK block property', pattern: String.raw`\p{InCJK_Unified_Ideographs}+`, required: false },
-  { name: 'Unicode Latin script alias', pattern: String.raw`\p{IsLatin}+`, required: false },
-  { name: 'absolute input anchors', pattern: String.raw`\Afoo\z`, required: false },
-  { name: 'previous-match anchor', pattern: String.raw`\Gfoo`, required: false },
-  { name: 'control-character escape', pattern: String.raw`\cA`, required: false },
-  { name: 'named Unicode character', pattern: String.raw`\N{LATIN CAPITAL LETTER A}`, required: false },
-  { name: 'comments mode', pattern: String.raw`(?x)a # comment
- b`, required: false },
+  {
+    name: 'Unicode script property',
+    pattern: String.raw`\p{sc=Han}+`,
+    required: false,
+  },
+  {
+    name: 'Unicode CJK block property',
+    pattern: String.raw`\p{InCJK_Unified_Ideographs}+`,
+    required: false,
+  },
+  {
+    name: 'Unicode Latin script alias',
+    pattern: String.raw`\p{IsLatin}+`,
+    required: false,
+  },
+  {
+    name: 'absolute input anchors',
+    pattern: String.raw`\Afoo\z`,
+    required: false,
+  },
+  {
+    name: 'previous-match anchor',
+    pattern: String.raw`\Gfoo`,
+    required: false,
+  },
+  {
+    name: 'control-character escape',
+    pattern: String.raw`\cA`,
+    required: false,
+  },
+  {
+    name: 'named Unicode character',
+    pattern: String.raw`\N{LATIN CAPITAL LETTER A}`,
+    required: false,
+  },
+  {
+    name: 'comments mode',
+    pattern: String.raw`(?x)a # comment
+ b`,
+    required: false,
+  },
 );
 
 function checkPattern(pattern) {
