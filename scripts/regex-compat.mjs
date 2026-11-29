@@ -68,6 +68,11 @@ const patterns = [
 ];
 patterns.push(
   {
+    name: 'Unicode number category',
+    pattern: String.raw`\\p{N}+`,
+    required: false,
+  },
+  {
     name: 'Unicode script property',
     pattern: String.raw`\p{sc=Han}+`,
     required: false,
