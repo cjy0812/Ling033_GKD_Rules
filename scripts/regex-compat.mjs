@@ -65,7 +65,8 @@ const patterns = [
     required: false,
   },
   { name: 'grapheme cluster', pattern: String.raw`\X`, required: false },
-];
+ ];
+patterns.push(
   { name: 'Unicode script property', pattern: String.raw`\p{sc=Han}+`, required: false },
   { name: 'Unicode CJK block property', pattern: String.raw`\p{InCJK_Unified_Ideographs}+`, required: false },
   { name: 'Unicode Latin script alias', pattern: String.raw`\p{IsLatin}+`, required: false },
@@ -75,6 +76,7 @@ const patterns = [
   { name: 'named Unicode character', pattern: String.raw`\N{LATIN CAPITAL LETTER A}`, required: false },
   { name: 'comments mode', pattern: String.raw`(?x)a # comment
  b`, required: false },
+);
 
 function checkPattern(pattern) {
   const candidate = {
