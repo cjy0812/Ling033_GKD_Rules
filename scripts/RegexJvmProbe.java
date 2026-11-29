@@ -5,6 +5,7 @@ public final class RegexJvmProbe {
     private static final String[] SUPPORTED = {
         "\\d+",
         "\\p{L}+",
+        "\\p{N}+",
         "\\p{IsHan}+",
         "\\p{sc=Han}+",
         "\\p{InCJK_Unified_Ideographs}+",
