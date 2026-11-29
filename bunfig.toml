@@ -1,7 +1,3 @@
-[install]
-# Only explicitly trusted packages may run lifecycle scripts.
-trusted = ["esbuild"]
-
 [fmt]
 tabWidth = 2
 printWidth = 80
