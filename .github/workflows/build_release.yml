@@ -2,7 +2,7 @@ name: build_release
 
 on:
   schedule:
-    - cron: '0 19 * * *'
+    - cron: "0 19 * * *"
   workflow_dispatch:
 
 jobs:
@@ -44,7 +44,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: 配置 Bun（唯一运行时）
+      - name: 配置 Bun
         uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: .bun-version
