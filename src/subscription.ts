@@ -12,5 +12,5 @@ export default defineGkdSubscription({
   supportUri: 'https://github.com/cjy0812/Ling033_GKD_Rules/issues/new/choose',
   categories,
   globalGroups,
-  apps: await batchImportApps(`${import.meta.dirname}/apps`),
+  apps: await batchImportApps(`${import.meta.dir}/apps`),
 });
