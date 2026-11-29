@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+bun fmt --staged src scripts
+bun lint --staged --fix

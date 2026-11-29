@@ -1,0 +1,40 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "gkd-rules-subscription",
+      "dependencies": {
+        "@gkd-kit/api": "0.9.3",
+        "@gkd-kit/define": "0.0.1",
+        "@gkd-kit/tools": "0.8.0",
+        "json5": "2.2.3",
+      },
+      "devDependencies": {
+        "@types/bun": "1.4.5",
+      },
+    },
+  },
+  "trustedDependencies": [],
+  "packages": {
+    "@gkd-kit/api": ["@gkd-kit/api@0.9.3", "", {}, "sha512-TpN4QImCS8wJRYEvdsH1TYaTYrtZpXpojxRnepgEmXLHZh7Fh+iLCavvs03wiwjGabVC24Ounr06yjb6UV8ePA=="],
+
+    "@gkd-kit/define": ["@gkd-kit/define@0.0.1", "", { "peerDependencies": { "@gkd-kit/api": "*" } }, "sha512-ql/f0TIlBQOSaJS6e9c8B4rLHYWyCzDctP0vRpc6aYaWGJXnZKZIbuTUr2ET45eNzD4dviCjTU6cSv/wcA07IQ=="],
+
+    "@gkd-kit/selector": ["@gkd-kit/selector@0.5.22", "", {}, "sha512-M9By+FSFQFnaXffhFrSl6YGh4+gGRlwkaElhGDZAPujcwXntyZ2Dh2jOqktQm+g7S4rG/9zpUz7FGD3GiXd6Uw=="],
+
+    "@gkd-kit/tools": ["@gkd-kit/tools@0.8.0", "", { "dependencies": { "@gkd-kit/selector": "0.5.22", "@gkd-kit/wasm_matches": "0.0.1" }, "peerDependencies": { "@gkd-kit/api": "*", "json5": "*" } }, "sha512-0fC7LMv5N2FrXRh4y1VvEd5bkZ4tDoPHxVJ9LSwOf9OsLCD8k8yt8S+OFRWsv20NHP19BA/vcuRkeKcnCUo/4Q=="],
+
+    "@gkd-kit/wasm_matches": ["@gkd-kit/wasm_matches@0.0.1", "", {}, "sha512-PUYa98MXyumiIVuYHozbYThhPnYwrdvEwyL+tBmneonIq1Vm2CmeUfk3FbJXxaMQE2/3JBa7utfk0HAu/03xDQ=="],
+
+    "@types/bun": ["@types/bun@1.4.5", "", { "dependencies": { "bun-types": "1.4.5" } }, "sha512-DpgwNI9z0L1S0gtb45QLCWgwCUcMLnsHYMJHQvpNj7erGiCGBvpggltAIeARrtobNMKMuy0UP7i56tKKgwFs/Q=="],
+
+    "@types/node": ["@types/node@26.6.11", "", { "dependencies": { "undici-types": "~8.9.0" } }, "sha512-uUyQ2XLEz+EXh34lmS3GhKrkqn/8FU7KUiKRpk347At2bmnMVWss45yz8b4FG/tUtmV1tV/+TVkITItPROyeeQ=="],
+
+    "bun-types": ["bun-types@1.4.5", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-ECHn+9dhL3wv0G6u0+7dQvrnaimXiRDxxerYBmhTaLyJEEuvTPWk2Fye3XIf5Y++JIIiHKfQw4Z7V5D8KuiXbg=="],
+
+    "json5": ["json5@2.2.3", "", { "bin": { "json5": "lib/cli.js" } }, "sha512-XmOWe7eyHYH14cLdVPoyg+GOH3rYX++KpzrylJwSW98t3Nk+U8XOl8FWKOgwtzdb8lXGf6zYwDUzeHMWfxasyg=="],
+
+    "undici-types": ["undici-types@8.9.0", "", {}, "sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg=="],
+  }
+}
