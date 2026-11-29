@@ -21,24 +21,25 @@ for (const fixture of fixtures) {
     failures.push({ engine: 'Wasm', name: fixture.name, pattern: fixture.pattern, error: `Expected matcher function, received ${typeof matcher}` });
     continue;
   }
-  for (const [input, expected] of fixture.cases) {
+  for (const [input, expectedWasm, expectedJvm = expectedWasm] of fixture.cases) {
     total++;
-    let actual;
+    let actualWasm;
     try {
-      actual = Boolean(matcher(input));
+      actualWasm = Boolean(matcher(input));
     } catch (error) {
       failures.push({ engine: 'Wasm', name: fixture.name, pattern: fixture.pattern, input, error: String(error) });
       continue;
     }
-    rows.push({ name: fixture.name, pattern: fixture.pattern, input, expected, actual });
-    if (actual !== expected) failures.push({ engine: 'Wasm', ...rows.at(-1) });
+    const row = { name: fixture.name, pattern: fixture.pattern, input, expectedWasm, expectedJvm, actualWasm };
+    rows.push(row);
+    if (actualWasm !== expectedWasm) failures.push({ engine: 'Wasm', ...row });
   }
 }
 if (rows.length !== total) throw new Error(`Wasm matcher returned ${rows.length} results for ${total} cases`);
 
 const encode = (value) => Buffer.from(value, 'utf8').toString('base64');
 const payload = rows.map((row) =>
-  [row.name, row.pattern, row.input, String(row.expected)].map(encode).join('\t'),
+  [row.name, row.pattern, row.input, String(row.expectedJvm)].map(encode).join('\t'),
 ).join('\n') + '\n';
 const temp = `.temp/regex-match-${process.pid}.tsv`;
 await Bun.write(temp, payload);
@@ -56,17 +57,27 @@ const jvmRows = java.stdout.trim().split('\n').filter(Boolean).map((line) => {
   return { name, pattern, input, expected: expected === 'true', actual: actual === 'true' };
 });
 if (jvmRows.length !== rows.length) throw new Error(`JVM returned ${jvmRows.length} results for ${rows.length} cases`);
+
+let expectedDifferences = 0;
+let observedDifferences = 0;
 for (let index = 0; index < rows.length; index++) {
-  if (jvmRows[index].actual !== jvmRows[index].expected) failures.push({ engine: 'JVM', ...jvmRows[index] });
-  if (rows[index].actual !== jvmRows[index].actual) failures.push({ engine: 'DIFFERENCE', wasm: rows[index], jvm: jvmRows[index] });
+  const wasmRow = rows[index];
+  const jvmRow = jvmRows[index];
+  if (jvmRow.actual !== jvmRow.expected) failures.push({ engine: 'JVM', ...jvmRow });
+  const expectedDifference = wasmRow.expectedWasm !== wasmRow.expectedJvm;
+  const observedDifference = wasmRow.actualWasm !== jvmRow.actual;
+  if (expectedDifference) expectedDifferences++;
+  if (observedDifference) observedDifferences++;
+  if (expectedDifference !== observedDifference) {
+    failures.push({ engine: 'DIFFERENCE', expectedDifference, observedDifference, wasm: wasmRow, jvm: jvmRow });
+  }
 }
-const wasmCorrect = rows.filter((row) => row.actual === row.expected).length;
+const wasmCorrect = rows.filter((row) => row.actualWasm === row.expectedWasm).length;
 const jvmCorrect = jvmRows.filter((row) => row.actual === row.expected).length;
-const parity = rows.filter((row, index) => row.actual === jvmRows[index].actual).length;
-console.log(`MATCH_MATRIX_SUMMARY fixtures=${fixtures.length}, cases=${total}, wasm=${wasmCorrect}/${total}, jvm=${jvmCorrect}/${total}, parity=${parity}/${total}`);
+console.log(`MATCH_MATRIX_SUMMARY fixtures=${fixtures.length}, cases=${total}, wasm=${wasmCorrect}/${total}, jvm=${jvmCorrect}/${total}, expected_platform_differences=${expectedDifferences}, observed_platform_differences=${observedDifferences}`);
 if (failures.length > 0) {
   for (const failure of failures) console.error('MATCH_MATRIX_FAILURE', JSON.stringify(failure));
   process.exitCode = 1;
 } else {
-  console.log('MATCH_MATRIX_PASS all expected results and cross-runtime results agree');
+  console.log('MATCH_MATRIX_PASS all engine expectations and known cross-runtime differences agree');
 }
