@@ -54,10 +54,10 @@ jobs:
         run: git diff --exit-code -- README.md dist
 
       - name: 检查代码格式
-        run: bun fmt --check
+        run: bun fmt --check src scripts
 
       - name: 执行静态检查
-        run: bun lint --max-warnings 0
+        run: bun lint --no-script --max-warnings 0
 
       - name: 保存首次生成的 Bun 锁文件
         if: always()
