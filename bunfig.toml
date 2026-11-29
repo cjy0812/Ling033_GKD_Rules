@@ -1,5 +1,16 @@
+[install]
+# Only explicitly trusted packages may run lifecycle scripts.
+trusted = ["esbuild"]
+
 [fmt]
 indentWidth = 2
 lineWidth = 80
 singleQuote = true
 trailingComma = "all"
+
+[lint]
+maxWarnings = 0
+
+[lint.categories]
+correctness = "error"
+suspicious = "error"
