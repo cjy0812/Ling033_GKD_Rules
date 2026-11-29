@@ -1,9 +1,15 @@
-import { Selector, JsNodeAdapter } from '@gkd-kit/selector';
+import * as SelectorModule from '@gkd-kit/selector';
+import * as WasmModule from '@gkd-kit/wasm_matches';
+console.log('SELECTOR_EXPORTS', Object.keys(SelectorModule));
+console.log('WASM_EXPORTS', Object.keys(WasmModule));
 import { readFile, unlink } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 
 const fixtures = JSON.parse(await readFile(new URL('./regex-match-cases.json', import.meta.url), 'utf8'));
 
+const { Selector } = SelectorModule;
+const JsNodeAdapter = SelectorModule.JsNodeAdapter;
+if (!Selector || !JsNodeAdapter) throw new Error('Expected Selector/JsNodeAdapter export missing');
 class TextNodeAdapter extends JsNodeAdapter {
   getAttr(target, name) { return name === 'text' ? target.text : null; }
   getName() { return 'View'; }
