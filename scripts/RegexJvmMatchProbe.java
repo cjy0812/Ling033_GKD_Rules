@@ -25,7 +25,7 @@ public final class RegexJvmMatchProbe {
             String expected = decode(fields[3]);
             boolean actual;
             try {
-                actual = Pattern.compile(regex).matcher(input).find();
+                actual = Pattern.compile(regex).matcher(input).matches();
             } catch (PatternSyntaxException error) {
                 System.err.println("JVM_COMPILE_FAILURE " + name + " " + regex + " " + error.getDescription());
                 System.exit(2);
