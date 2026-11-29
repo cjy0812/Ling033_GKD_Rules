@@ -7,7 +7,7 @@ on:
 
 jobs:
   check:
-    name: PR validation
+    name: PR validation (Bun-only)
     runs-on: ubuntu-latest
     steps:
       - name: 检出仓库代码
@@ -38,10 +38,13 @@ jobs:
         with:
           bun-version: 1.4.5
 
-      - name: 安装项目依赖
+      - name: 安装依赖
         run: bun install
 
-      - name: 检查类型、校验订阅并构建产物
+      - name: 类型检查与 GKD 订阅校验
+        run: bun run check
+
+      - name: 构建订阅
         run: bun run build
 
       - name: 检查生成产物已同步提交
@@ -50,10 +53,10 @@ jobs:
       - name: 检查代码格式
         run: bun fmt --check
 
-      - name: 执行代码静态检查
-        run: bun run lint
+      - name: 执行静态检查
+        run: bun lint --max-warnings 0
 
-      - name: 上传 Bun 锁文件（迁移验证阶段）
+      - name: 保存首次生成的 Bun 锁文件
         if: always()
         uses: actions/upload-artifact@v6
         with:
