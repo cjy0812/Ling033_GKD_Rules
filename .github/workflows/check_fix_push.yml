@@ -28,7 +28,7 @@ jobs:
         run: bun run check
 
       - name: 执行代码格式化
-        run: bun fmt
+        run: bun fmt src scripts
 
       - name: 执行代码静态检查与自动修复
         run: bun lint --no-script --fix --max-warnings 0
