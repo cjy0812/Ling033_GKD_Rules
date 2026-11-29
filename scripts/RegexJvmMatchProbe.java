@@ -31,7 +31,7 @@ public final class RegexJvmMatchProbe {
                 System.exit(2);
                 return;
             }
-            System.out.println(String.join("\\t", encode(name), encode(regex), encode(input),
+            System.out.println(String.join("\t", encode(name), encode(regex), encode(input),
                 encode(expected), encode(Boolean.toString(actual))));
             count++;
         }
