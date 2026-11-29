@@ -1,5 +1,5 @@
-import * as tools from '@gkd-kit/tools';
 import * as selector from '@gkd-kit/selector';
+import * as tools from '@gkd-kit/tools';
 import * as wasmMatches from '@gkd-kit/wasm_matches';
 
 console.log('tools exports:', Object.keys(tools));
@@ -12,7 +12,10 @@ console.log(
 );
 
 const selectorApi = selector.Selector;
-console.log('Selector own keys:', Object.getOwnPropertyNames(selectorApi ?? {}));
+console.log(
+  'Selector own keys:',
+  Object.getOwnPropertyNames(selectorApi ?? {}),
+);
 console.log(
   'Selector prototype keys:',
   Object.getOwnPropertyNames(selectorApi?.prototype ?? {}),
@@ -23,7 +26,9 @@ console.log(
 );
 const compile = selectorApi?.compile ?? selectorApi?.Companion?.compile;
 if (typeof compile !== 'function') {
-  throw new Error('No public Selector.compile API in installed @gkd-kit/selector@0.5.22');
+  throw new Error(
+    'No public Selector.compile API in installed @gkd-kit/selector@0.5.22',
+  );
 }
 
 const patterns = [
@@ -60,7 +65,9 @@ for (const pattern of patterns) {
 }
 console.log(`REGEX_COMPILE_SUMMARY ${passed}/${patterns.length}`);
 if (failed.length > 0) {
-  throw new Error(`Kotlin regex patterns failed to compile: ${failed.join(', ')}`);
+  throw new Error(
+    `Kotlin regex patterns failed to compile: ${failed.join(', ')}`,
+  );
 }
 
 for (const pattern of ['[', String.raw`\p{DefinitelyNotAProperty}`]) {
@@ -74,6 +81,7 @@ for (const pattern of ['[', String.raw`\p{DefinitelyNotAProperty}`]) {
   } catch {
     rejected = true;
   }
-  if (!rejected) throw new Error(`Invalid regex unexpectedly accepted: ${pattern}`);
+  if (!rejected)
+    throw new Error(`Invalid regex unexpectedly accepted: ${pattern}`);
   console.log('INVALID_REGEX_REJECTED', JSON.stringify(pattern));
 }
