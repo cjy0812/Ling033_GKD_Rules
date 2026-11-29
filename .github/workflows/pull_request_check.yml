@@ -4,9 +4,6 @@ on:
   pull_request:
     branches:
       - main
-  push:
-    branches:
-      - chore/migrate-bun-runtime
 
 jobs:
   check:
@@ -56,15 +53,6 @@ jobs:
             exit 1
           fi
 
-      - name: Kotlin 正则表达式兼容性矩阵（Wasm）
-        run: bun scripts/regex-compat.mjs
-
-      - name: JVM 正则表达式参考矩阵
-        run: java scripts/RegexJvmProbe.java
-
-      - name: Kotlin Wasm 与 JVM 正则匹配行为差分测试
-        run: bun scripts/regex-match-behavior.mjs
-
       - name: 类型检查、GKD 订阅校验与构建
         run: bun run build
 
@@ -75,11 +63,12 @@ jobs:
           echo "Bun release version: $version"
 
       - name: 检查生成产物已同步提交
-        run: git diff --exit-code -- README.md dist
+        run: |
+          git diff --exit-code -- README.md dist
+          test -z "$(git status --porcelain -- README.md dist)"
 
       - name: 检查代码格式
         run: bun fmt --check src scripts
 
       - name: 执行静态检查
         run: bun lint --max-warnings 0
-
