@@ -87,9 +87,12 @@ https://cdn.jsdelivr.net/gh/cjy0812/Ling033_GKD_Rules@main/dist/gkd.json5
 [![Star History Chart](https://starhistory.link/cjy0812/Ling033_GKD_Rules.svg?theme=rose&style=glass)](https://starhistory.link/cjy0812/Ling033_GKD_Rules)
 ## 配置环境
 
-请安装 Bun 1.4.5 或更高版本，以及使用 vscode 打开项目。Bun 同时提供 JavaScript/TypeScript 运行时、包管理器、类型检查器、格式化器和静态检查器。
+请安装 Bun Canary，以及使用 vscode 打开项目。本项目使用 Bun 内置的 JavaScript/TypeScript 运行时、包管理器、类型检查器、格式化器和 Lint。
 
-- Bun >= **1.4.5** <https://bun.sh/docs/installation>
+> [!IMPORTANT]
+> Bun 1.4.5 稳定版尚未包含内置 `bun lint`，本项目暂时固定使用 Canary。安装后运行 `bun upgrade --canary`；如需切回稳定版，可运行 `bun upgrade --stable`。
+
+- Bun <https://bun.sh/docs/installation>
 - vscode <https://code.visualstudio.com>
 
 安装好后使用模板, 假设您刚刚使用 `Use this template` 创建的仓库是 `https://github.com/username/subscription`
