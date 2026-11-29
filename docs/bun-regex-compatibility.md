@@ -11,9 +11,9 @@ This repository validates regexes through the pinned `@gkd-kit/tools@0.8.0` depe
 
 ## Latest recorded behavior matrix
 
-- 17 patterns, 37 input cases.
-- Kotlin/Wasm: 37/37 expected results.
-- JVM: 37/37 expected results.
+- 30 patterns, 66 input cases.
+- Kotlin/Wasm: 66/66 expected results.
+- JVM: 66/66 expected results.
 - One explicitly modeled runtime difference: `\\b猫\\b` against `猫` matches in the current Kotlin/Wasm implementation but not in default JVM `Pattern` mode. The test asserts this difference instead of hiding it or forcing both engines to agree.
 - Matching is whole-input matching, not substring search. The JVM reference therefore uses `Matcher.matches()`, matching Kotlin Regex `matches` semantics.
 
@@ -26,6 +26,7 @@ The syntax-only matrix reports six patterns accepted by the JVM reference but re
 - `\\p{InCJK_Unified_Ideographs}`
 - `\\p{IsLatin}`
 - `\\N{LATIN CAPITAL LETTER A}`
+- `\\p{N}`
 - `\\X`
 
 These are platform compatibility differences, not Bun runtime failures. The current subscription passes its real GKD validation.
