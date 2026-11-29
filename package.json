@@ -13,7 +13,8 @@
     "format": "bun fmt",
     "lint": "bun lint --no-script --max-warnings 0",
     "check": "bun check --no-script && bun ./scripts/check.ts",
-    "build": "bun check --no-script && bun ./scripts/build.ts"
+    "build": "bun check --no-script && bun ./scripts/build.ts",
+    "postinstall": "chmod +x .githooks/* && git config core.hooksPath .githooks"
   },
   "publishConfig": {
     "access": "public",
@@ -28,12 +29,11 @@
     "@gkd-kit/tools": "0.8.0",
     "json5": "2.2.3"
   },
-  "engineStrict": true,
   "engines": {
     "bun": ">=1.4.5"
   },
   "devDependencies": {
-    "@types/bun": "latest"
+    "@types/bun": "1.4.5"
   },
   "packageManager": "bun@1.4.5",
   "trustedDependencies": []
