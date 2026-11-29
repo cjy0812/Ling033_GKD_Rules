@@ -7,7 +7,7 @@ on:
 
 jobs:
   check:
-    name: PR validation
+    name: PR validation (Bun-only)
     runs-on: ubuntu-latest
     steps:
       - name: 检出仓库代码
@@ -33,38 +33,42 @@ jobs:
             exit 1
           fi
 
-      - name: 配置 pnpm 包管理器
-        uses: pnpm/action-setup@v6
-
-      - name: 配置 Node.js 运行环境
-        uses: actions/setup-node@v6
+      - name: 配置 Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          node-version: 24
-          cache: pnpm
+          bun-version-file: .bun-version
 
-      - name: 安装项目依赖
-        run: pnpm install
+      - name: 确认 Bun 内置 Lint 可用
+        run: bun --help | grep -q lint
 
-      - name: 执行项目检查
-        run: pnpm run check
+      - name: 安装依赖
+        run: bun install --frozen-lockfile
 
-      - name: 构建并验证生成产物
-        run: pnpm run build
-
-      - name: 检查生成产物已同步提交
-        run: git diff --exit-code -- README.md dist
-
-      - name: 执行代码格式化
-        run: pnpm run format
-
-      - name: 执行代码静态检查
-        run: pnpm run lint
-
-      - name: 校验代码格式化结果
+      - name: 确认没有遗留 Node.js / pnpm 工具链
         run: |
-          status=$(git status --porcelain)
-          if [ -n "$status" ]; then
-            echo "Something wasn’t formatted properly"
-            git --no-pager diff
+          test ! -e pnpm-lock.yaml
+          test ! -e pnpm-workspace.yaml
+          if grep -R -nE 'pnpm|setup-node|node-version|tsx|tsc|biome|simple-git-hooks|lint-staged|commitlint' package.json bunfig.toml tsconfig.json .github/workflows/build_release.yml .github/workflows/check_fix_push.yml .githooks scripts src; then
+            echo "Legacy Node.js/pnpm tooling remains"
             exit 1
           fi
+
+      - name: 类型检查、GKD 订阅校验与构建
+        run: bun run build
+
+      - name: 验证 Release 版本号读取
+        run: |
+          version=$(bun -e "import('@gkd-kit/tools').then((m) => m.stdoutGkdVersion());")
+          test -n "$version"
+          echo "Bun release version: $version"
+
+      - name: 检查生成产物已同步提交
+        run: |
+          git diff --exit-code -- README.md dist
+          test -z "$(git status --porcelain -- README.md dist)"
+
+      - name: 检查代码格式
+        run: bun fmt --check src scripts
+
+      - name: 执行静态检查
+        run: bun lint --max-warnings 0

@@ -1,0 +1,13 @@
+[fmt]
+tabWidth = 2
+printWidth = 80
+singleQuote = true
+trailingComma = "all"
+sortImports = true
+
+[lint]
+maxWarnings = 0
+
+[lint.categories]
+correctness = "error"
+suspicious = "error"

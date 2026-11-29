@@ -15,39 +15,39 @@ jobs:
     steps:
       - name: 检出仓库代码
         uses: actions/checkout@v7
-      - name: 配置 pnpm 包管理器
-        uses: pnpm/action-setup@v6
 
-      - name: 配置 Node.js 运行环境
-        uses: actions/setup-node@v6
+      - name: 配置 Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          node-version: 24
-          cache: pnpm
+          bun-version-file: .bun-version
 
       - name: 安装项目依赖
-        run: pnpm install
+        run: bun install --frozen-lockfile
 
       - name: 执行项目检查
-        run: pnpm run check
+        run: bun run check
 
       - name: 执行代码格式化
-        run: pnpm run format
+        run: bun fmt src scripts
 
-      - name: 执行代码静态检查
-        run: pnpm run lint
+      - name: 执行代码静态检查与自动修复
+        run: bun lint --fix --max-warnings 0
 
       - name: 提交自动修复结果
         id: commit
         run: |
-          git config --local user.email github-actions[bot]@users.noreply.github.com
-          git config --local user.name github-actions[bot]
-          git status --porcelain
-          git --no-pager diff
-          git commit -a -m "chore(actions): check_format_lint"
-        continue-on-error: true
+          if [ -n "$(git status --porcelain)" ]; then
+            git config --local user.email github-actions[bot]@users.noreply.github.com
+            git config --local user.name github-actions[bot]
+            git add -A
+            git --no-pager diff --cached
+            git commit -m "chore(actions): check_format_lint"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No auto-fixes were needed"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: 推送修复后的代码
-        uses: ad-m/github-push-action@master
-        if: ${{ steps.commit.outcome == 'success' }}
-        with:
-          branch: ${{ github.ref }}
+        if: ${{ steps.commit.outputs.changed == 'true' }}
+        run: git push origin "HEAD:${GITHUB_REF_NAME}"
