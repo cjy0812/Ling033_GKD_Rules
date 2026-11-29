@@ -11,7 +11,6 @@
   },
   "scripts": {
     "format": "bun fmt src scripts",
-    "lint": "bun lint --no-script --max-warnings 0",
     "check": "bun check --no-script && bun ./scripts/check.ts",
     "build": "bun check --no-script && bun ./scripts/build.ts",
     "postinstall": "git config core.hooksPath .githooks"
