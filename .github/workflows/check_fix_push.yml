@@ -19,7 +19,7 @@ jobs:
       - name: 配置 Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.5
+          bun-version-file: .bun-version
 
       - name: 安装项目依赖
         run: bun install --frozen-lockfile
