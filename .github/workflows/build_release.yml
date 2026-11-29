@@ -50,7 +50,7 @@ jobs:
           bun-version: 1.4.5
 
       - name: 安装项目依赖
-        run: bun install
+        run: bun install --frozen-lockfile
 
       - name: 构建项目
         run: bun run build
