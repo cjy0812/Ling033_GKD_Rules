@@ -44,13 +44,13 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: 配置 Bun
+      - name: 配置 Bun（唯一运行时）
         uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
 
       - name: 安装项目依赖
-        run: bun install
+        run: bun install --frozen-lockfile
 
       - name: 构建项目
         run: bun run build
