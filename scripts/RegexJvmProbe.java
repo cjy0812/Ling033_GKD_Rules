@@ -6,6 +6,9 @@ public final class RegexJvmProbe {
         "\\d+",
         "\\p{L}+",
         "\\p{IsHan}+",
+        "\\p{sc=Han}+",
+        "\\p{InCJK_Unified_Ideographs}+",
+        "\\p{IsLatin}+",
         "(?i)hello",
         "(?s)a.*b",
         "(?m)^foo$",
@@ -18,6 +21,11 @@ public final class RegexJvmProbe {
         "a++",
         "(?>ab|a)b",
         "\\b猫\\b",
+        "\\Afoo\\z",
+        "\\Gfoo",
+        "\\cA",
+        "\\N{LATIN CAPITAL LETTER A}",
+        "(?x)a # comment\\n b",
         "\\X"
     };
 
