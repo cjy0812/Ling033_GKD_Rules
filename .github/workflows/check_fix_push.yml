@@ -27,7 +27,7 @@ jobs:
       - name: 执行项目检查
         run: bun run check
 
-      - name: Kotlin 正则表达式兼容性矩阵（Wasm）
+      - name: Kotlin 正则表达式兼容性矩阵（Bun Canary / Wasm）
         run: bun scripts/regex-compat.mjs
 
       - name: JVM 正则表达式参考矩阵
