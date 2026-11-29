@@ -1,4 +1,5 @@
 import { checkSubscription } from '@gkd-kit/tools';
+
 import subscription from '../src/subscription';
 
 const app = subscription.apps.find((item) =>

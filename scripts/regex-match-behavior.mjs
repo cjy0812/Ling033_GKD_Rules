@@ -1,5 +1,6 @@
-import { readFile, unlink } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
+import { readFile, unlink } from 'node:fs/promises';
+
 import WasmInit from '@gkd-kit/wasm_matches';
 
 const wasmBytes = await readFile(
