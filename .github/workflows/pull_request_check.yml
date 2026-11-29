@@ -41,6 +41,9 @@ jobs:
       - name: 安装依赖
         run: bun install
 
+      - name: 导出 Bun 锁文件内容（迁移阶段）
+        run: base64 -w0 bun.lock
+
       - name: 类型检查与 GKD 订阅校验
         run: bun run check
 
