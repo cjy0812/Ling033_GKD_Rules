@@ -1,5 +1,8 @@
 name: pull_request_check
 
+permissions:
+  contents: read
+
 on:
   pull_request:
     branches:

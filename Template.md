@@ -90,7 +90,18 @@ https://cdn.jsdelivr.net/gh/cjy0812/Ling033_GKD_Rules@main/dist/gkd.json5
 请安装 Bun Canary，以及使用 vscode 打开项目。本项目使用 Bun 内置的 JavaScript/TypeScript 运行时、包管理器、类型检查器、格式化器和 Lint。
 
 > [!IMPORTANT]
-> Bun 1.4.5 稳定版尚未包含内置 `bun lint`，本项目暂时固定使用 Canary。安装后运行 `bun upgrade --canary`；如需切回稳定版，可运行 `bun upgrade --stable`。
+> Bun 1.4.5 稳定版尚未包含内置 `bun lint`，本项目暂时固定使用 Canary。
+>
+> **Scoop 用户**请通过 Scoop 管理安装与升级，避免直接运行 `bun upgrade` 覆盖包管理器管理的文件：
+>
+> ```powershell
+> scoop bucket add versions
+> scoop install versions/bun-canary
+> # 后续升级
+> scoop update bun-canary
+> ```
+>
+> **非 Scoop 用户**可使用 `bun upgrade --canary` 更新到 Canary；切回稳定版使用 `bun upgrade --stable`。
 
 - Bun <https://bun.sh/docs/installation>
 - vscode <https://code.visualstudio.com>
