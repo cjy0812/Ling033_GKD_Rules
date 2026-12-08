@@ -5,6 +5,9 @@
 [![全局规则组](https://img.shields.io/badge/全局规则组-0-blueviolet)](./dist/README.md#全局规则)
 [![应用规则组](https://img.shields.io/badge/应用规则组-41-orange)](./dist/README.md#应用规则)
 
+> [!Warning]
+> 本订阅由于与其中一个仓库撞车,故更换id `233 -> 114` GKD会出现**id不同问题**无法更新,请在仓库查看详情更新链接并重新开启需要的规则
+
 ## 📢声明
 
 - **禁止在国内平台传播**
@@ -13,19 +16,14 @@
 
 ## 🚀订阅链接
 
+> [!Warning]
+> 旧cf订阅链接已作废 **请使用下面新cf链接** 使用其他订阅源链接不受此影响
+
 - CloudFlare源 (链接已对国内优选加速)
 
 ```txt
 https://gkd.chenge.eu.org/233/gkd.json5
 ```
-
-- CloudFlare旧源（临时兼容一周）
-
-```txt
-https://gkd.chenge.eu.org/gkd.json5
-```
-
-> 新 Cloudflare 地址由 `gkd-subscription-hub` 按订阅 ID 分发；旧根路径由原静态 Worker 临时兼容一周。
 
 - Github源:
 
@@ -41,34 +39,36 @@ https://github.com/cjy0812/Ling033_GKD_Rules/raw/refs/heads/main/dist/gkd.json5
 https://xget.xi-xu.me/gh/cjy0812/Ling033_GKD_Rules/raw/main/dist/gkd.json5
 ```
 
-- jsdelivr源（滞后约12h）:
+- jsdelivr源（cn不稳定/滞后约24h）:
 
 ```txt
-https://cdn.jsdelivr.net/gh/cjy0812/Ling033_GKD_Rules@main/dist/gkd.json5
+https://fastly.jsdelivr.net/gh/cjy0812/Ling033_GKD_Rules@main/dist/gkd.json5
 ```
+
 </details>
 
 ---
 
 ## 🌈其他
+
 ### GKD相关
 
-  - 在 [GKD官网](https://gkd.li/) 查看 [GKD基础使用教程](https://gkd.li/guide/) 、[常见问题](https://gkd.li/guide/faq) 以及 [API文档](https://gkd.li/api/)
+- 在 [GKD官网](https://gkd.li/) 查看 [GKD基础使用教程](https://gkd.li/guide/) 、[常见问题](https://gkd.li/guide/faq) 以及 [API文档](https://gkd.li/api/)
 
-  - 查看 [规则编写教程](https://github.com/Snoopy1866/notebook/blob/main/04%20Others/GKD%20%E8%A7%84%E5%88%99%E7%BC%96%E5%86%99%E6%95%99%E7%A8%8B/gkd-rule-tutorial.md) By [@Snoopy1866](https://github.com/Snoopy1866)
-  
-  - 如何编写订阅/贡献此项目 -> 查看 [贡献指南](https://github.com/Lin-arm/GKD_subscription/blob/main/CONTRIBUTING.md)
+- 查看 [规则编写教程](https://github.com/Snoopy1866/notebook/blob/main/04%20Others/GKD%20%E8%A7%84%E5%88%99%E7%BC%96%E5%86%99%E6%95%99%E7%A8%8B/gkd-rule-tutorial.md) By [@Snoopy1866](https://github.com/Snoopy1866)
+
+- 如何编写订阅/贡献此项目 -> 查看 [贡献指南](https://github.com/Lin-arm/GKD_subscription/blob/main/CONTRIBUTING.md)
 
 ### GKD规则编写工具/插件/模板
 
-  - 本人自用[GKD审查工具Plus版](https://github.com/cjy0812/inspect-plus) 基于原版做出更激进的增强体验与功能修改
+- 本人自用[GKD审查工具Plus版](https://github.com/cjy0812/inspect-plus) 基于原版做出更激进的增强体验与功能修改
 
-  - 使用 [GKD网页审查工具增强脚本](https://github.com/adproqwq/MakeGKDInspectBetter) 可以高度自定义从网页复制出来的规则，提高规则编写效率
+- 使用 [GKD网页审查工具增强脚本](https://github.com/adproqwq/MakeGKDInspectBetter) 可以高度自定义从网页复制出来的规则，提高规则编写效率
 
-  - 使用 [GKD订阅模板](https://github.com/gkd-kit/subscription-template) 快速构建自己的订阅
+- 使用 [GKD订阅模板](https://github.com/gkd-kit/subscription-template) 快速构建自己的订阅
 
+## 🎉感谢以下项目
 
-## 🎉感谢以下项目  
 - [gkd-kit/subscription](https://github.com/gkd-kit/subscription)
 - [Lin-arm/GKD_subscription](https://github.com/Lin-arm/GKD_subscription)
 - [AIsouler/GKD_subscription](https://github.com/AIsouler/GKD_subscription)
@@ -85,6 +85,7 @@ https://cdn.jsdelivr.net/gh/cjy0812/Ling033_GKD_Rules@main/dist/gkd.json5
 <!-- [![Star History Chart](https://api.star-history.com/chart?repos=cjy0812/Ling033_GKD_Rules&type=date&legend=top-left)](https://www.star-history.com/?repos=cjy0812%2FLing033_GKD_Rules&type=date&legend=top-left) -->
 
 [![Star History Chart](https://starhistory.link/cjy0812/Ling033_GKD_Rules.svg?theme=rose&style=glass)](https://starhistory.link/cjy0812/Ling033_GKD_Rules)
+
 ## 配置环境
 
 请安装最新版 nodejs 和 pnpm 运行, 以及使用 vscode 打开项目
@@ -189,50 +190,58 @@ raw.githubusercontent.com 在大陆的访问常常无法访问
 
 ## CloudFlare 中国大陆加速访问
 
-  ### 前置条件:
-   - 一个 CloudFlare 账号
-   - 一个 自定义域名(可选，如果没有用自带也可以，就是没有中国大陆优选加速)
-  
-  ### 仓库添加`wrangler.toml`
-  请在仓库根目录下添加 `wrangler.toml` 文件, 内容如下示例，根据情况修改
-  ```toml
-  name = "ling033-gkd-rules"          # ← 必须和你在 Cloudflare 创建 Worker 时填的项目名称**完全一致**（小写+连字符）
-  compatibility_date = "2026-04-08"
-  
-  [assets]
-  directory = "./dist"               # 关键！指向你的 JSON5 文件所在目录
-  # not_found_handling = "404-page"  # 可选，你的订阅文件通常不需要
-  ```
+### 前置条件:
 
-  ### 创建Worker
-  - 登录 CloudFlare 账号
-  - `Worker和Pages` - `创建应用程序`
-      <img width="1565" height="733" alt="Image" src="https://github.com/user-attachments/assets/ca10816e-ddc7-4058-b642-892c7ceba7dd" />
-  - 选择`Continue with GitHub`
-      <img width="912" height="481" alt="Image" src="https://github.com/user-attachments/assets/6a324a4a-e97b-43d0-bdb1-a307921cbf63" />
-  - 选择自己的账号`username`在下面选择自己的 `subscription` 仓库, 点击`下一步` 即可创建应用程序
-      <img width="943" height="587" alt="Image" src="https://github.com/user-attachments/assets/e87f9a9d-6515-4ad9-8ca9-97792e57b0f6" />
-  - 修改项目名称务必和`wrangler.toml`里`name`相同，删掉`构建命令`，注意项目名称`小写`只能使用`-`后点击`部署`。
-      <img width="938" height="588" alt="Image" src="https://github.com/user-attachments/assets/739b7c07-3531-4ea9-9a81-71389db9864d" />
+- 一个 CloudFlare 账号
+- 一个 自定义域名(可选，如果没有用自带也可以，就是没有中国大陆优选加速)
 
-  ### Worker设置
-  - 禁用`自带域名`没有自定义域名的不要禁用(你需要ta!!!)
-      <img width="1034" height="232" alt="Image" src="https://github.com/user-attachments/assets/2910c26e-9421-49f1-8cef-c2cee3c31b63" />
-  - 为了防止一提交就构建我们需要现在检测变动构建路径为产物构建我们需要限制构建产物的路径
-      <img width="1424" height="842" alt="Image" src="https://github.com/user-attachments/assets/1c53e855-5fe2-4b5b-9e92-5cc63dee85f1" />
-  - 到这里没有自定义域名, 就可以使用CF自带域名了，下面不用看了直接看结尾。
-   
-  ### 大陆优选加速
-  有自己域名的可以进行下一步了
-  `设置`-`+添加`-`路由`-`区域`选择`自己的域名`-路由填写一个自己喜欢的子域名，自己的根域也不是不行，你开心就好~然后给点击`添加路由`
-  <img width="972" height="913" alt="Image" src="https://github.com/user-attachments/assets/0504db01-9ba3-48ed-88f9-efc8140e1243" />
+### 仓库添加`wrangler.toml`
 
-  ### 添加CNAME记录到优选加速域名
-  [CM大佬收集的优选加速域名](https://cf.090227.xyz/)
-  <img width="1571" height="661" alt="Image" src="https://github.com/user-attachments/assets/da449271-8810-482c-b775-7b502ecfd3cb" />
+请在仓库根目录下添加 `wrangler.toml` 文件, 内容如下示例，根据情况修改
 
-  ### 结尾
-  至此你可以在你的域名后面加上`/gkd.json5`即可访问
+```toml
+name = "ling033-gkd-rules"          # ← 必须和你在 Cloudflare 创建 Worker 时填的项目名称**完全一致**（小写+连字符）
+compatibility_date = "2026-04-08"
+
+[assets]
+directory = "./dist"               # 关键！指向你的 JSON5 文件所在目录
+# not_found_handling = "404-page"  # 可选，你的订阅文件通常不需要
+```
+
+### 创建Worker
+
+- 登录 CloudFlare 账号
+- `Worker和Pages` - `创建应用程序`
+  <img width="1565" height="733" alt="Image" src="https://github.com/user-attachments/assets/ca10816e-ddc7-4058-b642-892c7ceba7dd" />
+- 选择`Continue with GitHub`
+  <img width="912" height="481" alt="Image" src="https://github.com/user-attachments/assets/6a324a4a-e97b-43d0-bdb1-a307921cbf63" />
+- 选择自己的账号`username`在下面选择自己的 `subscription` 仓库, 点击`下一步` 即可创建应用程序
+  <img width="943" height="587" alt="Image" src="https://github.com/user-attachments/assets/e87f9a9d-6515-4ad9-8ca9-97792e57b0f6" />
+- 修改项目名称务必和`wrangler.toml`里`name`相同，删掉`构建命令`，注意项目名称`小写`只能使用`-`后点击`部署`。
+  <img width="938" height="588" alt="Image" src="https://github.com/user-attachments/assets/739b7c07-3531-4ea9-9a81-71389db9864d" />
+
+### Worker设置
+
+- 禁用`自带域名`没有自定义域名的不要禁用(你需要ta!!!)
+  <img width="1034" height="232" alt="Image" src="https://github.com/user-attachments/assets/2910c26e-9421-49f1-8cef-c2cee3c31b63" />
+- 为了防止一提交就构建我们需要现在检测变动构建路径为产物构建我们需要限制构建产物的路径
+  <img width="1424" height="842" alt="Image" src="https://github.com/user-attachments/assets/1c53e855-5fe2-4b5b-9e92-5cc63dee85f1" />
+- 到这里没有自定义域名, 就可以使用CF自带域名了，下面不用看了直接看结尾。
+
+### 大陆优选加速
+
+有自己域名的可以进行下一步了
+`设置`-`+添加`-`路由`-`区域`选择`自己的域名`-路由填写一个自己喜欢的子域名，自己的根域也不是不行，你开心就好~然后给点击`添加路由`
+<img width="972" height="913" alt="Image" src="https://github.com/user-attachments/assets/0504db01-9ba3-48ed-88f9-efc8140e1243" />
+
+### 添加CNAME记录到优选加速域名
+
+[CM大佬收集的优选加速域名](https://cf.090227.xyz/)
+<img width="1571" height="661" alt="Image" src="https://github.com/user-attachments/assets/da449271-8810-482c-b775-7b502ecfd3cb" />
+
+### 结尾
+
+至此你可以在你的域名后面加上`/gkd.json5`即可访问
 
 ## 自定义配置文件
 
@@ -259,26 +268,26 @@ raw.githubusercontent.com 在大陆的访问常常无法访问
  * @default package.json.gkd
  */
 type GkdConfig = {
-    /**
-     * @default 'dist'
-     */
-    outDir?: string;
-    /**
-     * @default 'gkd.json5'
-     */
-    file?: string;
-    /**
-     * @default 'gkd.version.json5'
-     */
-    versionFile?: string;
-    /**
-     * @default 'CHANGELOG.md'
-     */
-    changelog?: string;
-    /**
-     * @default 'README.md'
-     */
-    readme?: string;
+  /**
+   * @default 'dist'
+   */
+  outDir?: string;
+  /**
+   * @default 'gkd.json5'
+   */
+  file?: string;
+  /**
+   * @default 'gkd.version.json5'
+   */
+  versionFile?: string;
+  /**
+   * @default 'CHANGELOG.md'
+   */
+  changelog?: string;
+  /**
+   * @default 'README.md'
+   */
+  readme?: string;
 };
 ```
 
