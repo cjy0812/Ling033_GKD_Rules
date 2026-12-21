@@ -56,7 +56,7 @@ jobs:
             echo "::warning::package.json 中检测到其他包管理器或工具链依赖声明；请确认是否仍有必要。"
           fi
 
-          if grep -R -nE 'pnpm/action-setup|actions/setup-node|(^|[[:space:]])(pnpm|npm|yarn) (install|run|exec)|(^|[[:space:]])tsx ' .github/workflows .githooks; then
+          if grep -R -nE 'pnpm/action-setup|actions/setup-node|(^|[[:space:]])(pnpm|npm|yarn) (install|run|exec)|(^|[[:space:]])tsx ' --exclude=pull_request_check.yml .github/workflows .githooks; then
             echo "::warning::工作流或 Git hooks 中检测到其他工具链命令；请确认是否为有意使用。"
           fi
 
