@@ -4,10 +4,7 @@
  * 先检查项目使用的 @gkd-kit/api 是否落后于 npm 最新版本，再校验订阅结构；
  * build.ts 会导入默认导出的订阅对象，交给 @gkd-kit/tools 生成 dist。
  */
-import {
-  checkApiVersion,
-  checkSubscription,
-} from '@gkd-kit/tools';
+import { checkApiVersion, checkSubscription } from '@gkd-kit/tools';
 
 import subscription from '../src/subscription';
 
