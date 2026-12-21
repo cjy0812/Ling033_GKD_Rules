@@ -151,13 +151,12 @@ bun install --registry=https://registry.npmmirror.com
 
 当您的代码存在错误时, 它会阻止您提交代码并输出具体错误以供您手动修复后再次提交
 
-当提交代码到仓库时, 我们也需要使用 github actions 来帮助自动格式化并修复代码, 因此您需要开启仓库的此项权限
+GitHub Actions 的写入权限由各工作流单独声明，无需默认开放整个仓库的写入权限：
 
-打开 <https://github.com/username/subscription/settings/actions>
-
-然后找到 Workflow permissions 点击 Read and write permissions 然后点击下方的 Save 即可
-
-![image](https://github.com/gkd-kit/gkd/assets/38517192/e3bbefe3-7745-42c7-adc8-3cfe2757c9cf)
+- 自动格式修复工作流 `check_fix_push.yml` 和发布工作流 `build_release.yml` 使用 `permissions: contents: write`，仅授予仓库内容写入权限。
+- PR 检查工作流使用 `permissions: contents: read`，只读即可。
+- 正常情况下不需要在 Settings → Actions → General → Workflow permissions 中开启全局 Read and write permissions。
+- 如果组织策略禁止工作流获得写入权限，仍需由组织管理员调整策略；工作流文件不能绕过组织级限制。
 
 ## 构建订阅
 

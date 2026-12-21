@@ -1,36 +1,21 @@
-import { checkSubscription } from '@gkd-kit/tools';
+/**
+ * 订阅构建前的校验入口。
+ *
+ * 先检查项目使用的 @gkd-kit/api 是否落后于 npm 最新版本，再校验订阅结构；
+ * build.ts 会导入默认导出的订阅对象，交给 @gkd-kit/tools 生成 dist。
+ */
+import {
+  checkApiVersion,
+  checkSubscription,
+} from '@gkd-kit/tools';
 
 import subscription from '../src/subscription';
 
-const apiPackage = await import('@gkd-kit/api/package.json', {
-  with: { type: 'json' },
-});
-const latestApiResponse = await fetch(
-  'https://registry.npmjs.org/@gkd-kit%2Fapi/latest',
-);
-if (!latestApiResponse.ok) {
-  throw new Error(
-    `Failed to fetch latest @gkd-kit/api version: HTTP ${latestApiResponse.status}`,
-  );
-}
+// 复用 GKD 工具包提供的 API 版本检查，避免自行请求 npm registry 和重复解析响应。
+await checkApiVersion();
 
-const latestApiData: unknown = await latestApiResponse.json();
-if (
-  typeof latestApiData !== 'object' ||
-  latestApiData === null ||
-  !('version' in latestApiData) ||
-  typeof latestApiData.version !== 'string'
-) {
-  throw new Error('Invalid latest @gkd-kit/api registry response');
-}
-
-const latestApiVersion = latestApiData.version;
-if (latestApiVersion !== apiPackage.version) {
-  console.warn(
-    `Warning: The @gkd-kit/api version in your project (${apiPackage.version}) does not match the latest version (${latestApiVersion}). Please update to ensure compatibility.\n`,
-  );
-}
-
+// 校验订阅定义是否符合 GKD 订阅结构与约束。
 checkSubscription(subscription);
 
+// 导出已校验的订阅，供 scripts/build.ts 直接构建。
 export default subscription;

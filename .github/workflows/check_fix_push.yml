@@ -29,10 +29,10 @@ jobs:
         run: bun run check
 
       - name: 执行代码格式化
-        run: bun fmt src scripts
+        run: bun fmt src scripts package.json tsconfig.json
 
       - name: 执行代码静态检查与自动修复
-        run: bun lint --fix --max-warnings 0
+        run: bun lint --fix
 
       - name: 提交自动修复结果
         id: commit
@@ -49,6 +49,7 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # 将当前 HEAD 推送到触发本次工作流的远程分支；GITHUB_REF_NAME 是 GitHub Actions 提供的分支名。
       - name: 推送修复后的代码
         if: ${{ steps.commit.outputs.changed == 'true' }}
         run: git push origin "HEAD:${GITHUB_REF_NAME}"

@@ -10,7 +10,7 @@
     "README.md": "README.md"
   },
   "scripts": {
-    "format": "bun fmt src scripts",
+    "format": "bun fmt src scripts package.json tsconfig.json",
     "check": "bun check --no-script && bun ./scripts/check.ts",
     "build": "bun check --no-script && bun ./scripts/build.ts",
     "postinstall": "git config core.hooksPath .githooks"

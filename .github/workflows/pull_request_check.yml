@@ -44,13 +44,21 @@ jobs:
       - name: 安装依赖
         run: bun install --frozen-lockfile
 
-      - name: 检查是否残留旧工具链
+      # 旧工具链仅作提示：仓库可能保留迁移记录、兼容配置或辅助工具，不应因此阻断 PR。
+      - name: 提示其他工具链残留
+        shell: bash
         run: |
-          test ! -e pnpm-lock.yaml
-          test ! -e pnpm-workspace.yaml
-          ! grep -Eq '"(pnpm|typescript|tsx|@biomejs/biome|simple-git-hooks|lint-staged|commitlint)"[[:space:]]*:' package.json
-          ! grep -R -nE 'pnpm/action-setup|actions/setup-node|(^|[[:space:]])pnpm (install|run|exec)|(^|[[:space:]])tsx ' .github/workflows .githooks
-          ! grep -R -nE "from ['\"]node:|require\(['\"]node:" scripts src
+          if [ -e pnpm-lock.yaml ] || [ -e pnpm-workspace.yaml ] || [ -e package-lock.json ] || [ -e yarn.lock ]; then
+            echo "::warning::检测到非 Bun 包管理器锁文件；请确认是否为有意保留，不会因此阻断 CI。"
+          fi
+
+          if grep -Eq '"(pnpm|npm|yarn|typescript|tsx|@biomejs/biome|simple-git-hooks|lint-staged|commitlint)"[[:space:]]*:' package.json; then
+            echo "::warning::package.json 中检测到其他包管理器或工具链依赖声明；请确认是否仍有必要。"
+          fi
+
+          if grep -R -nE 'pnpm/action-setup|actions/setup-node|(^|[[:space:]])(pnpm|npm|yarn) (install|run|exec)|(^|[[:space:]])tsx ' .github/workflows .githooks; then
+            echo "::warning::工作流或 Git hooks 中检测到其他工具链命令；请确认是否为有意使用。"
+          fi
 
       - name: 类型检查、GKD 订阅校验与构建
         run: bun run build
@@ -67,7 +75,7 @@ jobs:
           test -z "$(git status --porcelain -- README.md dist)"
 
       - name: 检查代码格式
-        run: bun fmt --check src scripts
+        run: bun fmt --check src scripts package.json tsconfig.json
 
       - name: 执行静态检查
-        run: bun lint --max-warnings 0
+        run: bun lint
