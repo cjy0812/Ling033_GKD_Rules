@@ -41,20 +41,16 @@ jobs:
         with:
           bun-version-file: .bun-version
 
-      - name: 确认 Bun 内置 Lint 可用
-        run: bun --help | grep -q lint
-
       - name: 安装依赖
         run: bun install --frozen-lockfile
 
-      - name: 确认没有遗留 Node.js / pnpm 工具链
+      - name: 检查是否残留旧工具链
         run: |
           test ! -e pnpm-lock.yaml
           test ! -e pnpm-workspace.yaml
-          if grep -R -nE 'pnpm|setup-node|node-version|tsx|tsc|biome|simple-git-hooks|lint-staged|commitlint' package.json bunfig.toml tsconfig.json .github/workflows/build_release.yml .github/workflows/check_fix_push.yml .githooks scripts src; then
-            echo "Legacy Node.js/pnpm tooling remains"
-            exit 1
-          fi
+          ! grep -Eq '"(pnpm|typescript|tsx|@biomejs/biome|simple-git-hooks|lint-staged|commitlint)"[[:space:]]*:' package.json
+          ! grep -R -nE 'pnpm/action-setup|actions/setup-node|(^|[[:space:]])pnpm (install|run|exec)|(^|[[:space:]])tsx ' .github/workflows .githooks
+          ! grep -R -nE "from ['\"]node:|require\(['\"]node:" scripts src
 
       - name: 类型检查、GKD 订阅校验与构建
         run: bun run build

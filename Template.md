@@ -1,9 +1,9 @@
 # Ling自用GKD订阅规则，偏细分与功能
 
-[![Release](https://img.shields.io/badge/发行版-v16-blue)](https://github.com/cjy0812/Ling033_GKD_Rules/releases/latest)
-[![已适配应用](https://img.shields.io/badge/已适配应用-12-brightgreen)](./dist/README.md#应用规则)
-[![全局规则组](https://img.shields.io/badge/全局规则组-0-blueviolet)](./dist/README.md#全局规则)
-[![应用规则组](https://img.shields.io/badge/应用规则组-41-orange)](./dist/README.md#应用规则)
+[![Release](https://img.shields.io/badge/发行版-v{{VERSION}}-blue)](https://github.com/cjy0812/Ling033_GKD_Rules/releases/latest)
+[![已适配应用](https://img.shields.io/badge/已适配应用-{{APP_SIZE}}-brightgreen)](./dist/README.md#应用规则)
+[![全局规则组](https://img.shields.io/badge/全局规则组-{{GLOBALGROUP_SIZE}}-blueviolet)](./dist/README.md#全局规则)
+[![应用规则组](https://img.shields.io/badge/应用规则组-{{GROUP_SIZE}}-orange)](./dist/README.md#应用规则)
 
 > [!Warning]
 > 本订阅由于与其中一个仓库撞车,故更换id `233 -> 114` GKD会出现**id不同问题**无法更新,请在仓库查看详情更新链接并重新开启需要的规则
@@ -88,23 +88,12 @@ https://fastly.jsdelivr.net/gh/cjy0812/Ling033_GKD_Rules@main/dist/gkd.json5
 
 ## 配置环境
 
-请安装 Bun Canary，以及使用 vscode 打开项目。本项目使用 Bun 内置的 JavaScript/TypeScript 运行时、包管理器、类型检查器、格式化器和 Lint。
+请安装 Bun 1.5.0 或更新的稳定版，并使用 vscode 打开项目。本项目使用 Bun 内置的 JavaScript/TypeScript 运行时、包管理器、类型检查器、格式化器和 Lint。
 
 > [!IMPORTANT]
-> Bun 1.4.5 稳定版尚未包含内置 `bun lint`，本项目暂时固定使用 Canary。
->
-> **Scoop 用户**请通过 Scoop 管理安装与升级，避免直接运行 `bun upgrade` 覆盖包管理器管理的文件：
->
-> ```powershell
-> scoop bucket add versions
-> scoop install versions/bun-canary
-> # 后续升级
-> scoop update bun-canary
-> ```
->
-> **非 Scoop 用户**可使用 `bun upgrade --canary` 更新到 Canary；切回稳定版使用 `bun upgrade --stable`。
+> 项目通过 `.bun-version` 固定 Bun 版本，当前为 **1.5.0**。该稳定版已包含项目使用的 `bun lint`，无需安装 Canary。
 
-- Bun <https://bun.sh/docs/installation>
+- Bun <https://bun.com/docs/installation>
 - vscode <https://code.visualstudio.com>
 
 安装好后使用模板, 假设您刚刚使用 `Use this template` 创建的仓库是 `https://github.com/username/subscription`
