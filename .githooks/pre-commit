@@ -1,4 +1,4 @@
 #!/bin/sh
 set -eu
-bun fmt --staged src scripts
+bun fmt --staged src scripts package.json tsconfig.json
 bun lint --staged --fix
