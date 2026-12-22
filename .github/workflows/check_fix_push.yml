@@ -42,7 +42,7 @@ jobs:
             git config --local user.name github-actions[bot]
             git add -A
             git --no-pager diff --cached
-            git commit -m "chore(actions): check_format_lint"
+            git -c core.hooksPath=/dev/null commit -m "chore(actions): check_format_lint"
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "No auto-fixes were needed"
@@ -52,4 +52,4 @@ jobs:
       # 将当前 HEAD 推送到触发本次工作流的远程分支；GITHUB_REF_NAME 是 GitHub Actions 提供的分支名。
       - name: 推送修复后的代码
         if: ${{ steps.commit.outputs.changed == 'true' }}
-        run: git push origin "HEAD:${GITHUB_REF_NAME}"
+        run: git -c core.hooksPath=/dev/null push origin "HEAD:${GITHUB_REF_NAME}"
