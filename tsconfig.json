@@ -6,21 +6,17 @@
     "outDir": "dist",
     "declaration": false,
     "sourceMap": false,
-
     // 语言与环境
     "target": "ESNext",
     "module": "Preserve",
-
     // 模块解析
     "moduleResolution": "Bundler",
-    "esModuleInterop": true,
+    "esModuleInterop": true, // 警告: This compiler option is deprecated.
     "isolatedModules": true,
-
     // 类型检查
     "strict": true,
     "skipLibCheck": true,
     "noUnusedLocals": true,
-
     // Bun 提供的运行时类型；由 @types/bun 提供
     "types": ["bun"]
   },

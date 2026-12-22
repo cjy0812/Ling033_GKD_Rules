@@ -1,1 +1,3 @@
-1.5.0
+1.5.0;
+
+//这里我产生疑问:版本我在package.json中定义了version,为什么这里要定义一次?,要是gh action直接从package.json中获取版本,不是吗?非得多写一个?
