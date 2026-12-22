@@ -1,4 +1,0 @@
-#!/bin/sh
-set -eu
-bun fmt --staged
-bun lint --no-script --staged --fix
