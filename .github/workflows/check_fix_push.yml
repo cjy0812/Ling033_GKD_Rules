@@ -19,20 +19,18 @@ jobs:
 
       - name: 配置 Bun
         uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
 
       - name: 安装项目依赖
-        run: bun install
+        run: bun install --frozen-lockfile
 
       - name: 执行项目检查
         run: bun run check
 
       - name: 执行代码格式化
-        run: bun fmt
+        run: bun run format
 
       - name: 执行代码静态检查与自动修复
-        run: bun lint --no-script --fix
+        run: bun run lint
 
       - name: 提交自动修复结果
         id: commit
