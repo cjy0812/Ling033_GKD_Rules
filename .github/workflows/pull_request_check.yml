@@ -61,10 +61,10 @@ jobs:
       - name: 类型检查、GKD 订阅校验与构建
         run: bun run build
 
-      # build 会在 CI 临时工作区生成 dist；这些产物不属于工具链迁移 PR，检查完成后恢复。
-      - name: 清理构建生成的临时产物
-        if: always()
-        run: git restore -- README.md dist
+      - name: 检查生成产物已同步提交
+        run: |
+          git diff --exit-code -- README.md dist
+          test -z "$(git status --porcelain -- README.md dist)"
 
       - name: 检查代码格式
         run: bun fmt --check
