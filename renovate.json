@@ -3,7 +3,7 @@
   "extends": [
     "config:recommended"
   ],
-  "dependencyDashboard": true, //TypeErr
+  "dependencyDashboard": true,
   "timezone": "Asia/Shanghai",
   "schedule": [
     "before 6am on monday"
