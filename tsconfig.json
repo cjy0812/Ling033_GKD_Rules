@@ -16,8 +16,8 @@
     "strict": true,
     "skipLibCheck": true,
     "noUnusedLocals": true,
-    // Bun 提供的运行时类型；由 @types/bun 提供
     // 类型声明
+    // Bun 提供的运行时类型；由 @types/bun 提供
     "types": ["bun"]
   },
   "include": ["src", "scripts", "*.ts"]
