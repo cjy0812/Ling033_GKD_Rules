@@ -16,12 +16,10 @@ const root = `${import.meta.dir}/..`;
 const parseReadMeMd = async () => {
   const readmeContent = await Bun.file(`${root}/dist/README.md`).text();
 
-  // 兼容 Markdown 表格分隔符两侧存在空格的写法。
-  const groupSizeMatch = readmeContent.match(/\|\s*应用规则\s*\|\s*(\d+)\s*\|/);
-  const globalGroupSizeMatch = readmeContent.match(
-    /\|\s*全局规则\s*\|\s*(\d+)\s*\|/,
-  );
-  const appSizeMatch = readmeContent.match(/\|\s*应用\s*\|\s*(\d+)\s*\|/);
+  // dist/README.md 由 @gkd-kit/tools 生成，按其当前固定表格格式提取统计值。
+  const groupSizeMatch = readmeContent.match(/\|应用规则\|(\d+)\|/);
+  const globalGroupSizeMatch = readmeContent.match(/\|全局规则\|(\d+)\|/);
+  const appSizeMatch = readmeContent.match(/\|应用\|(\d+)\|/);
   const versionMatch = readmeContent.match(/v(\d+)/);
 
   const APP_SIZE = appSizeMatch ? appSizeMatch[1] : '';
