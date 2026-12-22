@@ -2,6 +2,7 @@
   "name": "gkd-rules-subscription",
   "version": "0.0.0",
   "type": "module",
+  "packageManager": "bun@1.5.0",
   "gkd": {
     "outDir": "dist",
     "file": "gkd.json5",
@@ -11,13 +12,10 @@
   },
   "scripts": {
     "format": "bun fmt",
-    "lint": "bun lint --no-script",
+    "lint": "bun lint --no-script --fix",
     "check": "bun check --no-script && bun ./scripts/check.ts",
     "build": "bun check --no-script && bun ./scripts/build.ts",
     "postinstall": "git config core.hooksPath .githooks"
-  },
-  "engines": {
-    "bun": ">=1.5.0"
   },
   "publishConfig": {
     "access": "public",
