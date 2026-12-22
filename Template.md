@@ -1,9 +1,9 @@
 # Ling自用GKD订阅规则，偏细分与功能
 
-[![Release](https://img.shields.io/badge/发行版-v{{VERSION}}-blue)](https://github.com/cjy0812/Ling033_GKD_Rules/releases/latest)
-[![已适配应用](https://img.shields.io/badge/已适配应用-{{APP_SIZE}}-brightgreen)](./dist/README.md#应用规则)
-[![全局规则组](https://img.shields.io/badge/全局规则组-{{GLOBALGROUP_SIZE}}-blueviolet)](./dist/README.md#全局规则)
-[![应用规则组](https://img.shields.io/badge/应用规则组-{{GROUP_SIZE}}-orange)](./dist/README.md#应用规则)
+[![Release](https://img.shields.io/badge/发行版-v16-blue)](https://github.com/cjy0812/Ling033_GKD_Rules/releases/latest)
+[![已适配应用](https://img.shields.io/badge/已适配应用-12-brightgreen)](./dist/README.md#应用规则)
+[![全局规则组](https://img.shields.io/badge/全局规则组-0-blueviolet)](./dist/README.md#全局规则)
+[![应用规则组](https://img.shields.io/badge/应用规则组-41-orange)](./dist/README.md#应用规则)
 
 > [!Warning]
 > 本订阅由于与其中一个仓库撞车,故更换id `233 -> 114` GKD会出现**id不同问题**无法更新,请在仓库查看详情更新链接并重新开启需要的规则
