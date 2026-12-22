@@ -88,10 +88,10 @@ https://fastly.jsdelivr.net/gh/cjy0812/Ling033_GKD_Rules@main/dist/gkd.json5
 
 ## 配置环境
 
-请安装 Bun 1.5.0 或更新的稳定版，并使用 vscode 打开项目。本项目使用 Bun 内置的 JavaScript/TypeScript 运行时、包管理器、类型检查器、格式化器和 Lint。
+请安装 Bun 1.5.0 或更高版本，并使用 vscode 打开项目。本项目使用 Bun 内置的 JavaScript/TypeScript 运行时、包管理器、类型检查器、格式化器和 Lint。
 
 > [!IMPORTANT]
-> 项目通过 `.bun-version` 固定 Bun 版本，当前为 **1.5.0**。该稳定版已包含项目使用的 `bun lint`，无需安装 Canary。
+> `package.json` 的 `engines.bun` 声明最低兼容版本；GitHub Actions 自动使用 Bun 最新稳定版，无需额外维护 `.bun-version`。
 
 - Bun <https://bun.com/docs/installation>
 - vscode <https://code.visualstudio.com>

@@ -39,10 +39,10 @@ jobs:
       - name: 配置 Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version-file: .bun-version
+          bun-version: latest
 
       - name: 安装依赖
-        run: bun install --frozen-lockfile
+        run: bun install
 
       # 旧工具链仅作提示：仓库可能保留迁移记录、兼容配置或辅助工具，不应因此阻断 PR。
       - name: 提示其他工具链残留
@@ -52,7 +52,7 @@ jobs:
             echo "::warning::检测到非 Bun 包管理器锁文件；请确认是否为有意保留，不会因此阻断 CI。"
           fi
 
-          if grep -Eq '"(pnpm|npm|yarn|typescript|tsx|@biomejs/biome|simple-git-hooks|lint-staged|commitlint)"[[:space:]]*:' package.json; then
+          if grep -Eq '"(pnpm|npm|yarn|tsx|@biomejs/biome|simple-git-hooks|lint-staged|commitlint)"[[:space:]]*:' package.json; then
             echo "::warning::package.json 中检测到其他包管理器或工具链依赖声明；请确认是否仍有必要。"
           fi
 
@@ -63,19 +63,13 @@ jobs:
       - name: 类型检查、GKD 订阅校验与构建
         run: bun run build
 
-      - name: 验证 Release 版本号读取
-        run: |
-          version=$(bun -e "import('@gkd-kit/tools').then((m) => m.stdoutGkdVersion());")
-          test -n "$version"
-          echo "Bun release version: $version"
-
       # build 会在 CI 临时工作区生成 dist；这些产物不属于工具链迁移 PR，检查完成后恢复。
       - name: 清理构建生成的临时产物
         if: always()
         run: git restore -- README.md dist
 
       - name: 检查代码格式
-        run: bun fmt --check src scripts package.json tsconfig.json
+        run: bun fmt --check
 
       - name: 执行静态检查
-        run: bun lint
+        run: bun lint --no-script

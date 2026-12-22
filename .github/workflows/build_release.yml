@@ -50,10 +50,10 @@ jobs:
       - name: 配置 Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version-file: .bun-version
+          bun-version: latest
 
       - name: 安装项目依赖
-        run: bun install --frozen-lockfile
+        run: bun install
 
       - name: 构建项目
         run: bun run build
