@@ -14,7 +14,7 @@
     "lint": "bun lint --no-script --fix",
     "check": "bun check --no-script && bun ./scripts/check.ts",
     "build": "bun check --no-script && bun ./scripts/build.ts",
-    "postinstall": "git config core.hooksPath .githooks"
+    "prepare": "simple-git-hooks"
   },
   "publishConfig": {
     "access": "public",
@@ -39,7 +39,12 @@
     "jiti": "2.7.0",
     "prettier": "3.9.6",
     "typescript": "6.0.3",
+    "simple-git-hooks": "2.13.1",
     "typescript-eslint": "8.66.0"
+  },
+  "simple-git-hooks": {
+    "pre-commit": "bun fmt --staged && bun lint --no-script --staged --fix",
+    "pre-push": "bun run check"
   },
   "engines": {
     "bun": ">=1.5.0"
