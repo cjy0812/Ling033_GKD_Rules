@@ -26,11 +26,8 @@ jobs:
       - name: 执行项目检查
         run: bun run check
 
-      - name: 执行代码格式化
-        run: bun run format
-
-      - name: 执行代码静态检查与自动修复
-        run: bun run lint
+      - name: 执行静态检查、格式检查与自动修复
+        run: bun lint --fix --fix-suggestions
 
       - name: 提交自动修复结果
         id: commit
