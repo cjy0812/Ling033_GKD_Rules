@@ -50,7 +50,7 @@ jobs:
             echo "::warning::检测到非 Bun 包管理器锁文件；请确认是否为有意保留，不会因此阻断 CI。"
           fi
 
-          if grep -Eq '"(pnpm|npm|yarn|tsx|@biomejs/biome|simple-git-hooks|lint-staged|commitlint)"[[:space:]]*:' package.json; then
+          if grep -Eq '"(pnpm|npm|yarn|tsx|@biomejs/biome|lint-staged|commitlint)"[[:space:]]*:' package.json; then
             echo "::warning::package.json 中检测到其他包管理器或工具链依赖声明；请确认是否仍有必要。"
           fi
 
