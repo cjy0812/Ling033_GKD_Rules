@@ -19,6 +19,7 @@ ignorePatterns = ["dist/"]
     varsIgnorePattern = "^$",
     argsIgnorePattern = "^$",
     caughtErrorsIgnorePattern = "^$",
+    destructuredArrayIgnorePattern = "^$",
     ignoreRestSiblings = false,
   },
 ]
