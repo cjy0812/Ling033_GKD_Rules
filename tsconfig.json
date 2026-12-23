@@ -20,5 +20,5 @@
     // Bun 提供的运行时类型；由 @types/bun 提供
     "types": ["bun"]
   },
-  "include": ["src", "scripts", "*.ts"]
+  "include": ["src", "scripts"]
 }
