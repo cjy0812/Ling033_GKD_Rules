@@ -1,8 +1,5 @@
 name: pull_request_check
 
-permissions:
-  contents: read
-
 on:
   pull_request:
     branches:
@@ -10,11 +7,9 @@ on:
 
 jobs:
   check:
-    name: PR validation
     runs-on: ubuntu-latest
     steps:
-      - name: 检出仓库代码
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
 
       - name: 获取 PR 变更文件列表
         id: changed_files
