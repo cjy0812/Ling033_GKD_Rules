@@ -8,9 +8,10 @@
     "sourceMap": false,
     // 语言与环境
     "target": "ESNext",
-    "module": "Preserve",
+    "module": "ESNext",
     // 模块解析
     "moduleResolution": "Bundler",
+    "esModuleInterop": true,
     "isolatedModules": true,
     // 类型检查
     "strict": true,
