@@ -145,9 +145,13 @@ bun install --registry=https://registry.npmmirror.com
 
 ## 格式修复
 
-项目使用 Bun 内置的 `bun lint` 统一执行静态检查与格式检查，使用 `bun lint --fix --fix-suggestions` 自动修复，并使用 `bun check` 检查 TypeScript 类型。
+项目将格式化与静态检查分开执行，避免职责混淆：
 
-安装依赖时会自动配置 Git hooks：提交前运行格式化和静态检查，推送前运行完整订阅校验。CI 也使用相同的 Bun 命令。
+- `bun fmt`：格式化项目代码；使用 `bun fmt --check` 只检查格式、不修改文件。
+- `bun lint`：执行静态检查；使用 `bun lint --fix --fix-suggestions` 自动应用安全修复及建议修复。
+- `bun check`：执行 TypeScript 类型检查。
+
+安装依赖时会自动配置 Git hooks：提交前分别对暂存文件执行静态检查修复和格式化，推送前运行完整订阅校验。CI 也分别执行格式检查与静态检查。
 
 当您的代码存在错误时, 它会阻止您提交代码并输出具体错误以供您手动修复后再次提交
 
