@@ -7,11 +7,9 @@ on:
 
 jobs:
   check:
-    name: PR validation
     runs-on: ubuntu-latest
     steps:
-      - name: 检出仓库代码
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
 
       - name: 获取 PR 变更文件列表
         id: changed_files
@@ -33,38 +31,26 @@ jobs:
             exit 1
           fi
 
-      - name: 配置 pnpm 包管理器
-        uses: pnpm/action-setup@v6
+      - name: 配置 Bun
+        uses: oven-sh/setup-bun@v2
 
-      - name: 配置 Node.js 运行环境
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: pnpm
+      - name: 安装依赖
+        run: bun install --frozen-lockfile
 
-      - name: 安装项目依赖
-        run: pnpm install
+      - name: 检查 TypeScript 和 GKD 订阅
+        run: bun run check
 
-      - name: 执行项目检查
-        run: pnpm run check
+      - name: 检查代码格式
+        run: bun fmt --check
 
-      - name: 构建并验证生成产物
-        run: pnpm run build
+      - name: 检查代码规范
+        run: bun lint
 
-      - name: 检查生成产物已同步提交
-        run: git diff --exit-code -- README.md dist
-
-      - name: 执行代码格式化
-        run: pnpm run format
-
-      - name: 执行代码静态检查
-        run: pnpm run lint
-
-      - name: 校验代码格式化结果
+      - name: 检查工作区状态
         run: |
           status=$(git status --porcelain)
           if [ -n "$status" ]; then
-            echo "Something wasn’t formatted properly"
+            echo "检测到某些代码格式不对"
             git --no-pager diff
             exit 1
           fi

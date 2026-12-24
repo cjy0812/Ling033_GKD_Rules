@@ -6,23 +6,20 @@
     "outDir": "dist",
     "declaration": false,
     "sourceMap": false,
-
     // 语言与环境
     "target": "ESNext",
     "module": "ESNext",
-
     // 模块解析
     "moduleResolution": "Bundler",
     "esModuleInterop": true,
     "isolatedModules": true,
-
     // 类型检查
     "strict": true,
     "skipLibCheck": true,
     "noUnusedLocals": true,
-
     // 类型声明
-    "types": ["node"]
+    // Bun 提供的运行时类型；由 @types/bun 提供
+    "types": ["bun"]
   },
-  "include": ["src", "scripts"]
+  "include": ["src", "scripts", "*.ts"]
 }

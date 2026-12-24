@@ -1,9 +1,9 @@
-import fs from 'node:fs/promises';
+// 使用脚本所在目录定位项目文件，避免依赖执行命令时的工作目录。
+const root = import.meta.dir + '/..';
 
 // 从 README.md 中解析出 GROUP_SIZE、GLOBALGROUP_SIZE 和 VERSION 的值
 const parseReadMeMd = async () => {
-  const readmePath = process.cwd() + '/dist/README.md';
-  const readmeContent = await fs.readFile(readmePath, 'utf-8');
+  const readmeContent = await Bun.file(root + '/dist/README.md').text();
 
   // 使用正则表达式匹配需要的值
   const groupSizeMatch = readmeContent.match(/\|应用规则\|(\d+)\|/);
@@ -24,11 +24,11 @@ export const updateReadMeMd = async () => {
   const { APP_SIZE, GROUP_SIZE, GLOBALGROUP_SIZE, VERSION } =
     await parseReadMeMd();
 
-  const mdTemplatePath = process.cwd() + '/Template.md';
-  const readmeMdPath = process.cwd() + '/README.md';
+  const mdTemplatePath = root + '/Template.md';
+  const readmeMdPath = root + '/README.md';
 
   // 读取模板文件
-  const mdTemplate = await fs.readFile(mdTemplatePath, 'utf-8');
+  const mdTemplate = await Bun.file(mdTemplatePath).text();
 
   // 替换模板中的占位符
   const readMeMdText = mdTemplate
@@ -38,5 +38,5 @@ export const updateReadMeMd = async () => {
     .replaceAll('{{VERSION}}', VERSION);
 
   // 写入 README.md 文件
-  await fs.writeFile(readmeMdPath, readMeMdText);
+  await Bun.write(readmeMdPath, readMeMdText);
 };

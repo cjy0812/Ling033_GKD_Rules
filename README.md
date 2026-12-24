@@ -88,13 +88,12 @@ https://fastly.jsdelivr.net/gh/cjy0812/Ling033_GKD_Rules@main/dist/gkd.json5
 
 ## 配置环境
 
-请安装最新版 nodejs 和 pnpm 运行, 以及使用 vscode 打开项目
+请安装 Bun 1.5.0 或更高版本，并使用 vscode 打开项目。本项目使用 Bun 内置的 JavaScript/TypeScript 运行时、包管理器、类型检查器、格式化器和 Lint。
 
 > [!IMPORTANT]
-> 选择器需要使用 nodejs@22 的 WasmGc 来校验 Java/Kotlin 正则表达式, 确保使用 nodejs>=22
+> `package.json` 的 `engines.bun` 声明最低兼容版本；GitHub Actions 自动使用 Bun 最新稳定版，无需额外维护 `.bun-version`。
 
-- nodejs>=**22** <https://nodejs.org/en/download>
-- pnpm>=9 <https://pnpm.io/zh/installation>
+- Bun <https://bun.com/docs/installation>
 - vscode <https://code.visualstudio.com>
 
 安装好后使用模板, 假设您刚刚使用 `Use this template` 创建的仓库是 `https://github.com/username/subscription`
@@ -104,13 +103,13 @@ https://fastly.jsdelivr.net/gh/cjy0812/Ling033_GKD_Rules@main/dist/gkd.json5
 ```shell
 git clone https://github.com/username/subscription
 cd subscription
-pnpm install
+bun install
 ```
 
-如果因为网络问题安装失败, 将上面的 `pnpm install` 换成下面命令使用 阿里镜像源 重新安装即可
+如果因为网络问题安装失败, 可以使用阿里镜像源重新安装：
 
 ```sh
-pnpm install --registry=https://registry.npmmirror.com
+bun install --registry=https://registry.npmmirror.com
 ```
 
 ![image](https://github.com/gkd-kit/gkd/assets/38517192/64f9da9d-8c6b-4a57-8fe8-ef13ef91346a)
@@ -119,11 +118,11 @@ pnpm install --registry=https://registry.npmmirror.com
 
 接下来下面所有的示例链接都基于 `username/subscription`, 请自行替换后打开
 
-`pnpm install` 用于安装依赖, 如果您的 [./package.json](./package.json) 发生变化, 则需要再次运行 `pnpm install`
+`bun install` 用于安装依赖, 如果您的 [./package.json](./package.json) 发生变化, 则需要再次运行 `bun install`
 
 ---
 
-如果您无法初始化 nodejs 环境, 那可以直接使用 github 网页编辑文件后在线提交, 点击下面链接即可在线编辑
+如果您无法安装或初始化 Bun 环境, 那可以直接使用 github 网页编辑文件后在线提交, 点击下面链接即可在线编辑
 
 <https://github.com/username/subscription/edit/main/src/subscription.ts>
 
@@ -146,19 +145,22 @@ pnpm install --registry=https://registry.npmmirror.com
 
 ## 格式修复
 
-我们使用 [prettier](https://github.com/prettier/prettier) 来格式化代码 和 [eslint](https://github.com/eslint/eslint) 来检测并修复代码错误
+项目将格式化与静态检查分开执行，避免职责混淆：
 
-同时使用 [simple-git-hooks](https://github.com/toplenboren/simple-git-hooks) 在您提交代码时运行格式化和代码检测修复脚本
+- `bun fmt`：格式化项目代码；使用 `bun fmt --check` 只检查格式、不修改文件。
+- `bun lint`：执行静态检查；使用 `bun lint --fix --fix-suggestions` 自动应用安全修复及建议修复。
+- `bun check`：执行 TypeScript 类型检查。
+
+安装依赖时会自动配置 Git hooks：提交前分别对暂存文件执行静态检查修复和格式化，推送前运行完整订阅校验。CI 也分别执行格式检查与静态检查。
 
 当您的代码存在错误时, 它会阻止您提交代码并输出具体错误以供您手动修复后再次提交
 
-当提交代码到仓库时, 我们也需要使用 github actions 来帮助自动格式化并修复代码, 因此您需要开启仓库的此项权限
+GitHub Actions 的写入权限由各工作流单独声明，无需默认开放整个仓库的写入权限：
 
-打开 <https://github.com/username/subscription/settings/actions>
-
-然后找到 Workflow permissions 点击 Read and write permissions 然后点击下方的 Save 即可
-
-![image](https://github.com/gkd-kit/gkd/assets/38517192/e3bbefe3-7745-42c7-adc8-3cfe2757c9cf)
+- 自动格式修复工作流 `check_fix_push.yml` 和发布工作流 `build_release.yml` 使用 `permissions: contents: write`，仅授予仓库内容写入权限。
+- PR 检查工作流使用 `permissions: contents: read`，只读即可。
+- 正常情况下不需要在 Settings → Actions → General → Workflow permissions 中开启全局 Read and write permissions。
+- 如果组织策略禁止工作流获得写入权限，仍需由组织管理员调整策略；工作流文件不能绕过组织级限制。
 
 ## 构建订阅
 
