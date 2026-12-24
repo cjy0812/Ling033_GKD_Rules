@@ -30,7 +30,7 @@ jobs:
         run: bun fmt
 
       - name: 自动修复静态检查问题
-        run: bun lint --fix --fix-suggestions
+        run: bun run lint:fix
 
       - name: 提交自动修复结果
         id: commit
