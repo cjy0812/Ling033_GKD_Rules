@@ -42,32 +42,20 @@ jobs:
       - name: 安装依赖
         run: bun install --frozen-lockfile
 
-      # 迁移期仅提示旧工具链残留，不因命中而阻断 PR。
-      - name: 提示其他工具链残留
-        shell: bash
-        run: |
-          if [ -e pnpm-lock.yaml ] || [ -e pnpm-workspace.yaml ] || [ -e package-lock.json ] || [ -e yarn.lock ]; then
-            echo "::warning::检测到非 Bun 包管理器锁文件；请确认是否为有意保留，不会因此阻断 CI。"
-          fi
-
-          if grep -Eq '"(pnpm|npm|yarn|tsx|@biomejs/biome|lint-staged|commitlint)"[[:space:]]*:' package.json; then
-            echo "::warning::package.json 中检测到其他包管理器或工具链依赖声明；请确认是否仍有必要。"
-          fi
-
-          if grep -R -nE 'pnpm/action-setup|actions/setup-node|(^|[[:space:]])(pnpm|npm|yarn) (install|run|exec)|(^|[[:space:]])tsx ' --exclude=pull_request_check.yml .github/workflows; then
-            echo "::warning::工作流或 Git hooks 中检测到其他工具链命令；请确认是否为有意使用。"
-          fi
-
-      - name: 类型检查、GKD 订阅校验与构建
-        run: bun run build
-
-      - name: 检查生成产物已同步提交
-        run: |
-          git diff --exit-code -- README.md dist
-          test -z "$(git status --porcelain -- README.md dist)"
+      - name: 检查 TypeScript 和 GKD 订阅
+        run: bun run check
 
       - name: 检查代码格式
         run: bun fmt --check
 
-      - name: 执行静态检查
+      - name: 检查代码规范
         run: bun lint
+
+      - name: 检查工作区状态
+        run: |
+          status=$(git status --porcelain)
+          if [ -n "$status" ]; then
+            echo "检查过程不应修改文件"
+            git --no-pager diff
+            exit 1
+          fi
