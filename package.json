@@ -12,6 +12,7 @@
   "scripts": {
     "check": "bun check --no-script && bun ./scripts/check.ts",
     "build": "bun check --no-script && bun ./scripts/build.ts",
+    "lint:fix": "bun lint --fix --fix-suggestions",
     "prepare": "simple-git-hooks"
   },
   "publishConfig": {
