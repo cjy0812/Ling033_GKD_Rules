@@ -26,7 +26,10 @@ jobs:
       - name: 执行项目检查
         run: bun run check
 
-      - name: 执行静态检查、格式检查与自动修复
+      - name: 自动格式化代码
+        run: bun fmt
+
+      - name: 自动修复静态检查问题
         run: bun lint --fix --fix-suggestions
 
       - name: 提交自动修复结果
