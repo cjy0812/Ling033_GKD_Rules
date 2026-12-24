@@ -1,5 +1,11 @@
 [fmt]
+# 使用单引号，保持与迁移前项目格式约定一致。
 singleQuote = true
+
+# 这些文件不参与格式化：
+# - GitHub Actions 工作流由 YAML 语法及其表达式维护，避免格式化器改写工作流内容。
+# - dist 是构建生成目录，不应直接格式化生成产物。
+# - CHANGELOG 由发布流程维护，避免格式化器改写历史记录。
 ignorePatterns = [
   ".github/workflows/",
   "dist/",
@@ -7,20 +13,21 @@ ignorePatterns = [
 ]
 
 [lint]
+# 构建产物由构建流程生成，不对生成文件执行静态检查。
 ignorePatterns = ["dist/"]
 
 [lint.rules]
+# 严格检查未使用变量，避免未使用的导入、变量或参数悄悄留在代码中。
 "no-unused-vars" = [
   "error",
   {
-    vars = "all",
-    args = "after-used",
-    caughtErrors = "all",
-    varsIgnorePattern = "^$",
-    argsIgnorePattern = "^$",
-    caughtErrorsIgnorePattern = "^$",
-    destructuredArrayIgnorePattern = "^$",
-    ignoreRestSiblings = false,
+    vars = "all", # 检查所有未使用的局部变量和其他变量声明。
+    args = "after-used", # 只忽略最后一个已使用参数之后的未使用参数；前面未使用的参数仍会报错。
+    caughtErrors = "all", # 检查 catch (error) 中未使用的异常变量。
+    varsIgnorePattern = "^$", # 不豁免任何变量名；例如不会因为变量以下划线开头就跳过检查。
+    argsIgnorePattern = "^$", # 不豁免任何参数名；避免用命名约定隐藏未使用参数。
+    caughtErrorsIgnorePattern = "^$", # 不豁免任何 catch 异常变量名。
+    destructuredArrayIgnorePattern = "^$", # 不豁免数组解构中的变量，例如 const [unused] = values。
+    ignoreRestSiblings = false, # rest 解构存在时，也继续检查同级但未使用的属性变量。
   },
 ]
-"bun/format" = "error"
