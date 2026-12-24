@@ -66,5 +66,8 @@ jobs:
           git diff --exit-code -- README.md dist
           test -z "$(git status --porcelain -- README.md dist)"
 
-      - name: 执行静态检查与格式检查
+      - name: 检查代码格式
+        run: bun fmt --check
+
+      - name: 执行静态检查
         run: bun lint
