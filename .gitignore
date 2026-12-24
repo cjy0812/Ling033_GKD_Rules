@@ -18,6 +18,8 @@ lerna-debug.log*
 *.sln
 *.sw?
 
+/.githooks
+
 node_modules
 package-lock.json
 yarn.lock
