@@ -34,7 +34,7 @@
     "typescript": "6.0.3"
   },
   "simple-git-hooks": {
-    "pre-commit": "bun lint --staged --fix --fix-suggestions && bun fmt --staged",
+    "pre-commit": "bun run lint:fix --staged && bun fmt --staged",
     "pre-push": "bun run check"
   },
   "engines": {
