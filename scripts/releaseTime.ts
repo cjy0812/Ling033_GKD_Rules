@@ -24,13 +24,15 @@ export const getReleaseConfig = async () => {
   const pkg = await Bun.file(resolve(root, 'package.json')).json();
   const input: ReleaseInput = pkg.gkdRelease ?? {};
 
+  // JSON 中的 null 表示 Cron 通配符 *，不能用 ?? 覆盖。
+  // JSON null means the cron wildcard *, so do not use nullish defaults.
   const schedule = {
     minute: 0,
     hour: 4,
     dayOfMonth: null,
     month: null,
-    dayOfWeek: 0,
-    timezone: 'Asia/Shanghai',
+    dayOfWeek: null,
+    ...input.schedule,
   };
 
   const fields = [
@@ -95,11 +97,10 @@ export const formatReleaseTime = (
     ? `${String(config.hour).padStart(2, '0')}:${String(config.minute).padStart(2, '0')}`
     : config.cron;
 
-// 仅运行本文件时同步 YAML；被 README 脚本导入时不会产生写入。
-// Sync YAML only when this file is executed, not when imported by README generation.
-if (import.meta.main) {
-  const config = await getReleaseConfig();
-  const source = await readFile(config.workflowFile, 'utf8');
+// 解析唯一的 schedule 项，避免同步和检查逻辑各自解析 YAML。
+// Parse the single schedule entry for both sync and check modes.
+const readWorkflowSchedule = async (workflowFile: string) => {
+  const source = await readFile(workflowFile, 'utf8');
   const document = parseDocument(source, { version: '1.2' });
 
   if (document.errors.length) {
@@ -115,13 +116,58 @@ if (import.meta.main) {
     throw new Error('Expected exactly one item in workflow on.schedule.');
   }
 
-  const item = schedule.items[0];
-  item.set('cron', config.cron);
-  if (config.timezone === null) item.delete('timezone');
-  else item.set('timezone', config.timezone);
+  return { source, document, item: schedule.items[0] };
+};
 
-  await writeFile(config.workflowFile, document.toString(), 'utf8');
-  console.log(
-    `Release schedule updated: ${config.cron} (${config.timezone ?? 'UTC'})`,
+// --check 只读校验；默认模式才会把 package.json 同步到 YAML。
+// --check validates without writing; default mode syncs YAML from package.json.
+if (import.meta.main) {
+  const config = await getReleaseConfig();
+  const { source, document, item } = await readWorkflowSchedule(
+    config.workflowFile,
   );
+  const actualCron = item.get('cron') ?? null;
+  const actualTimezone = item.get('timezone') ?? null;
+
+  if (Bun.argv.includes('--check')) {
+    if (
+      actualCron !== config.cron ||
+      actualTimezone !== config.timezone
+    ) {
+      throw new Error(
+        [
+          'Release schedule configuration mismatch!',
+          '',
+          'Expected:',
+          `  cron: ${config.cron}`,
+          `  timezone: ${config.timezone ?? '(not set)'}`,
+          '',
+          'Actual:',
+          `  cron: ${actualCron ?? '(not set)'}`,
+          `  timezone: ${actualTimezone ?? '(not set)'}`,
+          '',
+          'Source of truth: package.json#gkdRelease',
+          'Run: bun run release:sync',
+        ].join('\n'),
+      );
+    }
+
+    console.log('Release schedule is in sync.');
+  } else {
+    // 仅修改受配置管理的两个字段，不重写其他 Workflow 配置。
+    // Change only the two managed fields, leaving the rest of the workflow intact.
+    item.set('cron', config.cron);
+    if (config.timezone === null) item.delete('timezone');
+    else item.set('timezone', config.timezone);
+
+    const updated = document.toString();
+    if (updated !== source) {
+      await writeFile(config.workflowFile, updated, 'utf8');
+      console.log(
+        `Release schedule updated: ${config.cron} (${config.timezone ?? 'UTC'})`,
+      );
+    } else {
+      console.log('Release schedule is already up to date.');
+    }
+  }
 }
