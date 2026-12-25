@@ -9,11 +9,23 @@
     "changelog": "CHANGELOG.md",
     "README.md": "README.md"
   },
+  "gkdRelease": {
+    "workflowPath": ".github/workflows/build_release.yml",
+    "schedule": {
+      "minute": 0,
+      "hour": 4,
+      "dayOfMonth": null,
+      "month": null,
+      "dayOfWeek": null
+    },
+    "timezone": "Asia/Shanghai"
+  },
   "scripts": {
     "check": "bun check --no-script && bun ./scripts/check.ts",
     "build": "bun check --no-script && bun ./scripts/build.ts",
     "lint:fix": "bun lint --fix --fix-suggestions",
-    "prepare": "simple-git-hooks"
+    "prepare": "simple-git-hooks",
+    "release:sync": "bun ./scripts/release.ts"
   },
   "publishConfig": {
     "access": "public",
@@ -31,7 +43,8 @@
   "devDependencies": {
     "@types/bun": "1.5.0",
     "simple-git-hooks": "2.13.1",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "yaml": "^2.9.1"
   },
   "simple-git-hooks": {
     "pre-commit": "bun run lint:fix --staged && bun fmt --staged",

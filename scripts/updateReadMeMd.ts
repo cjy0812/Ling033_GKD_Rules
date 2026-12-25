@@ -1,11 +1,14 @@
+import { formatReleaseTime, getReleaseConfig } from './releaseTime';
+
 // 使用脚本所在目录定位项目文件，避免依赖执行命令时的工作目录。
+// Resolve project files from this script instead of the current shell directory.
 const root = import.meta.dir + '/..';
 
-// 从 README.md 中解析出 GROUP_SIZE、GLOBALGROUP_SIZE 和 VERSION 的值
+// 从构建产物 README 中提取统计数据和版本号。
+// Read generated statistics and version from the build artifact README.
 const parseReadMeMd = async () => {
   const readmeContent = await Bun.file(root + '/dist/README.md').text();
 
-  // 使用正则表达式匹配需要的值
   const groupSizeMatch = readmeContent.match(/\|应用规则\|(\d+)\|/);
   const globalGroupSizeMatch = readmeContent.match(/\|全局规则\|(\d+)\|/);
   const appSizeMatch = readmeContent.match(/\|应用\|(\d+)\|/);
@@ -19,24 +22,34 @@ const parseReadMeMd = async () => {
   return { APP_SIZE, GROUP_SIZE, GLOBALGROUP_SIZE, VERSION };
 };
 
-// 更新 README.md 的模板内容并写入文件
+// 从统一配置源渲染发布时间，避免再次解析生成后的 Workflow。
+// Render release details from the single config source, not from generated YAML.
 export const updateReadMeMd = async () => {
-  const { APP_SIZE, GROUP_SIZE, GLOBALGROUP_SIZE, VERSION } =
-    await parseReadMeMd();
+  const [{ APP_SIZE, GROUP_SIZE, GLOBALGROUP_SIZE, VERSION }, releaseConfig] =
+    await Promise.all([parseReadMeMd(), getReleaseConfig()]);
 
   const mdTemplatePath = root + '/Template.md';
   const readmeMdPath = root + '/README.md';
-
-  // 读取模板文件
   const mdTemplate = await Bun.file(mdTemplatePath).text();
 
-  // 替换模板中的占位符
   const readMeMdText = mdTemplate
     .replaceAll('{{APP_SIZE}}', APP_SIZE)
     .replaceAll('{{GROUP_SIZE}}', GROUP_SIZE)
     .replaceAll('{{GLOBALGROUP_SIZE}}', GLOBALGROUP_SIZE)
-    .replaceAll('{{VERSION}}', VERSION);
+    .replaceAll('{{VERSION}}', VERSION)
+    .replaceAll('{{RELEASE_TIME}}', formatReleaseTime(releaseConfig))
+    .replaceAll('{{RELEASE_TIMEZONE}}', releaseConfig.timezone ?? 'UTC')
+    .replaceAll(
+      '{{RELEASE_WORKFLOW_PATH}}',
+      encodeURI(releaseConfig.workflowPath),
+    );
 
-  // 写入 README.md 文件
+  // 未替换的模板变量应立即报错，避免生成不完整 README。
+  // Fail fast if any template placeholder remains unresolved.
+  const unresolved = readMeMdText.match(/\{\{[^{}]+\}\}/);
+  if (unresolved) {
+    throw new Error(`Unresolved README template placeholder: ${unresolved[0]}`);
+  }
+
   await Bun.write(readmeMdPath, readMeMdText);
 };
