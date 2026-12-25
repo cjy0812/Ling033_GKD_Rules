@@ -44,9 +44,14 @@ export const updateReadMeMd = async () => {
       encodeURI(releaseConfig.workflowPath),
     );
 
+  // 豁免规则
+  const stripped = readMeMdText
+    .replace(/```[\s\S]*?```/g, '') // fenced code blocks
+    .replace(/`[^`]*`/g, ''); // inline code
+
   // 未替换的模板变量应立即报错，避免生成不完整 README。
   // Fail fast if any template placeholder remains unresolved.
-  const unresolved = readMeMdText.match(/\{\{[^{}]+\}\}/);
+  const unresolved = stripped.match(/\{\{[^{}]+\}\}/);
   if (unresolved) {
     throw new Error(`Unresolved README template placeholder: ${unresolved[0]}`);
   }
