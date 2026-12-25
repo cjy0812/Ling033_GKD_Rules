@@ -21,11 +21,11 @@
     "timezone": "Asia/Shanghai"
   },
   "scripts": {
-    "check": "bun check --no-script && bun ./scripts/check.ts",
+    "check": "bun check --no-script && bun ./scripts/check.ts && bun ./scripts/releaseTime.ts --check",
     "build": "bun check --no-script && bun ./scripts/build.ts",
     "lint:fix": "bun lint --fix --fix-suggestions",
     "prepare": "simple-git-hooks",
-    "release:sync": "bun ./scripts/release.ts"
+    "release:sync": "bun ./scripts/releaseTime.ts"
   },
   "publishConfig": {
     "access": "public",
