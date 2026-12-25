@@ -130,10 +130,7 @@ if (import.meta.main) {
   const actualTimezone = item.get('timezone') ?? null;
 
   if (Bun.argv.includes('--check')) {
-    if (
-      actualCron !== config.cron ||
-      actualTimezone !== config.timezone
-    ) {
+    if (actualCron !== config.cron || actualTimezone !== config.timezone) {
       throw new Error(
         [
           'Release schedule configuration mismatch!',
