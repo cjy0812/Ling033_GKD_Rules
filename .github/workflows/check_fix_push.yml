@@ -51,6 +51,14 @@ jobs:
       - name: 自动修复静态检查问题
         run: bun run lint:fix
 
+      # 提交前再次验证最终工作区，避免只检查自动修复前的状态。
+      # Revalidate the final workspace after format and lint fixes.
+      - name: 验证自动修复后的最终状态
+        run: |
+          bun run check
+          bun fmt --check
+          bun lint
+
       - name: 提交自动修复与配置同步结果
         id: commit
         run: |
