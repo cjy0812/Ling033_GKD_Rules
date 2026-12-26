@@ -10,6 +10,7 @@ import {
   getChangedFiles,
   parseCronExpression,
   syncFromChanges,
+  syncStagedChanges,
 } from './releaseTime';
 
 const roots: string[] = [];
@@ -106,6 +107,90 @@ afterEach(async () => {
   await Promise.all(
     roots.splice(0).map((root) => rm(root, { recursive: true, force: true })),
   );
+});
+
+describe('staged Git Hook synchronization', () => {
+  it('syncs only a staged gkdRelease schedule change into the workflow', async () => {
+    const { root } = await createProject();
+    await setPackageHour(root, 5);
+    git(root, ['add', '--', 'package.json']);
+
+    await syncStagedChanges(root);
+
+    const stagedWorkflow = git(root, ['show', ':.github/workflows/build_release.yml']);
+    expect(stagedWorkflow).toContain("cron: '0 5 * * *'");
+    expect(git(root, ['diff', '--cached', '--name-only']).split(/\r?\n/)).toContain(
+      '.github/workflows/build_release.yml',
+    );
+  });
+
+  it('syncs a staged workflow schedule change into package.json', async () => {
+    const { root } = await createProject();
+    await setWorkflow(root, '0 6 * * *', 'UTC');
+    git(root, ['add', '--', '.github/workflows/build_release.yml']);
+
+    await syncStagedChanges(root);
+
+    const stagedPackage = JSON.parse(git(root, ['show', ':package.json']));
+    expect(stagedPackage.gkdRelease.schedule.hour).toBe(6);
+    expect(stagedPackage.gkdRelease.timezone).toBe('UTC');
+  });
+
+  it('accepts matching staged changes on both sides', async () => {
+    const { root } = await createProject();
+    await setPackageHour(root, 5);
+    await setWorkflow(root, '0 5 * * *');
+    git(root, ['add', '--', 'package.json', '.github/workflows/build_release.yml']);
+
+    await expect(syncStagedChanges(root)).resolves.toBeUndefined();
+  });
+
+  it('rejects conflicting staged changes without choosing a side', async () => {
+    const { root } = await createProject();
+    await setPackageHour(root, 5);
+    await setWorkflow(root, '0 6 * * *');
+    git(root, ['add', '--', 'package.json', '.github/workflows/build_release.yml']);
+
+    const packageBefore = git(root, ['show', ':package.json']);
+    const workflowBefore = git(root, ['show', ':.github/workflows/build_release.yml']);
+    await expect(syncStagedChanges(root)).rejects.toThrow('schedules changed and conflict');
+    expect(git(root, ['show', ':package.json'])).toBe(packageBefore);
+    expect(git(root, ['show', ':.github/workflows/build_release.yml'])).toBe(
+      workflowBefore,
+    );
+  });
+
+  it('skips package.json changes outside gkdRelease schedule values', async () => {
+    const { root } = await createProject();
+    const path = join(root, 'package.json');
+    const pkg = JSON.parse(await readFile(path, 'utf8'));
+    pkg.name = 'unrelated-package-edit';
+    pkg.scripts = { build: 'bun run build' };
+    await writeFile(path, JSON.stringify(pkg, null, 2) + '\n');
+    git(root, ['add', '--', 'package.json']);
+
+    await syncStagedChanges(root);
+
+    expect(git(root, ['diff', '--cached', '--name-only'])).toBe('package.json');
+    expect(git(root, ['show', ':.github/workflows/build_release.yml'])).toContain(
+      "cron: '0 4 * * *'",
+    );
+  });
+
+  it('refuses to overwrite unstaged edits in the synchronization target', async () => {
+    const { root } = await createProject();
+    await setPackageHour(root, 5);
+    git(root, ['add', '--', 'package.json']);
+
+    const workflowPath = join(root, '.github/workflows/build_release.yml');
+    const workflow = await readFile(workflowPath, 'utf8');
+    await writeFile(workflowPath, workflow + '# keep this unstaged edit\n');
+
+    await expect(syncStagedChanges(root)).rejects.toThrow('Target file has unstaged edits');
+    expect(await readFile(workflowPath, 'utf8')).toBe(
+      workflow + '# keep this unstaged edit\n',
+    );
+  });
 });
 
 describe('Cron normalization', () => {
