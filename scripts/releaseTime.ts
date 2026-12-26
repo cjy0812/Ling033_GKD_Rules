@@ -420,14 +420,23 @@ export const getChangedFiles = async (
         'Initial push commit list is incomplete; refusing to guess.',
       );
     }
-    if (event.after && event.after !== head) {
+    const eventAfter = event.after;
+    if (!eventAfter) {
+      throw new Error('Initial push event is missing its after SHA.');
+    }
+    assertCommitExists(projectRoot, eventAfter);
+    if (!isCommitAncestor(projectRoot, eventAfter, head)) {
       throw new Error(
-        'Initial push event after SHA does not match RELEASE_DIFF_HEAD.',
+        'Initial push after SHA is not an ancestor of the latest branch head.',
       );
+    }
+    if (commits.length && !commits.some((commit) => commit.id === eventAfter)) {
+      throw new Error('Initial push commit list does not contain its after SHA.');
     }
 
     // Webhook 不保证 commits 数组顺序，后续用 Git 祖先关系确定先后。
     // The webhook does not guarantee array order; use Git ancestry to order commits.
+    const commitIds = new Set<string>();
     for (const commit of commits) {
       if (!commit.id) {
         throw new Error('Initial push event contains a commit without an id.');
@@ -438,6 +447,23 @@ export const getChangedFiles = async (
           'Initial push contains a commit outside the pushed head history.',
         );
       }
+      commitIds.add(commit.id);
+    }
+
+    // 排队期间分支可能继续前进；把 event.after 之后的新提交也纳入本轮。
+    // The branch may advance while this run is queued; include commits after event.after.
+    if (eventAfter !== head) {
+      const laterCommits = runGit(projectRoot, [
+        'rev-list',
+        '--reverse',
+        eventAfter + '..' + head,
+      ]);
+      for (const sha of laterCommits.split(/\\r?\\n/).filter(Boolean)) {
+        commitIds.add(sha);
+      }
+    }
+
+    for (const commitId of commitIds) {
       const output = runGit(projectRoot, [
         'diff-tree',
         '--root',
@@ -445,10 +471,10 @@ export const getChangedFiles = async (
         '--name-only',
         '-r',
         '-m',
-        commit.id,
+        commitId,
         ...pathspec,
       ]);
-      record(output, commit.id);
+      record(output, commitId);
     }
 
     // 每个配置文件必须有唯一的最新变更提交；无法排序时失败关闭。

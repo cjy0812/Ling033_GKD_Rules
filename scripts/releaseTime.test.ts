@@ -273,6 +273,40 @@ describe('Git change range detection', () => {
     expect(workflow).toContain("cron: '0 5 * * *'");
   });
 
+  it('includes commits pushed after a queued first-push event', async () => {
+    const { root, initial } = await createProject();
+    await setPackageHour(root, 5);
+    const firstPushHead = commit(root, 'test: initial package schedule change');
+
+    const eventPath = join(root, 'queued-push-event.json');
+    await writeFile(
+      eventPath,
+      JSON.stringify({
+        after: firstPushHead,
+        size: 2,
+        commits: [initial, firstPushHead].map((id) => ({ id })),
+      }),
+    );
+
+    // 模拟该 run 排队期间，后续 push 只修改 README。
+    // Simulate a later README-only push while the first-push run is queued.
+    await writeFile(join(root, 'README.md'), '# later queued change\\n');
+    const latestHead = commit(root, 'docs: queued README change');
+
+    await syncFromChanges(root, {
+      RELEASE_DIFF_BASE: '0'.repeat(40),
+      RELEASE_DIFF_HEAD: latestHead,
+      RELEASE_DIFF_MODE: 'push',
+      GITHUB_EVENT_PATH: eventPath,
+    });
+
+    const workflow = await readFile(
+      join(root, '.github/workflows/build_release.yml'),
+      'utf8',
+    );
+    expect(workflow).toContain("cron: '0 5 * * *'");
+  });
+
   it('fails closed when the push base is missing or not an ancestor', async () => {
     const { root, initial } = await createProject();
     await writeFile(join(root, 'README.md'), '# normal change\n');
