@@ -1,3 +1,44 @@
+# Release Schedule 同步与检查计划
+
+## 本轮调整：将自动同步迁移到 Git Hook（2026-12-26）
+
+### Git Hook 与暂存区行为
+
+- [ ] 保留现有 `simple-git-hooks`，不新增 Hook 管理器或依赖。
+- [ ] `pre-commit` 比较 `HEAD` 与暂存区中的 `package.json#gkdRelease.schedule/timezone` 和目标 Workflow 的 `on.schedule`。
+- [ ] 只有目标配置值实际变化才同步；修改 package.json 其他字段、README 或其他 YAML/JSON 文件时跳过。
+- [ ] 仅 JSON 配置变化时，从暂存区 JSON 更新 Workflow；仅 Workflow schedule 变化时，更新暂存区 package.json。
+- [ ] 两边同时变化时，只接受 Cron 与 timezone 的有效值一致；冲突、非法值或无法解析时阻止 Commit。
+- [ ] 同步前确认目标文件工作区内容与暂存区一致，避免覆盖未暂存编辑；同步后只 `git add` 被生成的目标文件。
+- [ ] 保留现有 `pre-push` 检查；`--check` 继续只读，不承担同步。
+
+### GitHub Actions
+
+- [ ] `check_fix_push.yml` 改为只读检查：移除自动同步、自动格式修复、自动提交和 Push；权限收紧为 `contents: read`。
+- [ ] PR Workflow 移除临时同步、README 刷新及 stash 清理，直接检查 PR 提交树中的配置一致性。
+- [ ] 两个检查 Workflow 都通过 `bun run check` 中的 Release Schedule 检查验证最终提交内容。
+- [ ] 不改动 `build_release.yml` 的 Schedule 或发布步骤。
+
+### 测试、Skill 与文档
+
+- [ ] 为暂存区同步增加回归测试：JSON-only、YAML-only、两边一致、两边冲突、无关字段、无关文件、目标文件有未暂存修改。
+- [ ] 更新项目 Skill，记录 Hook 的职责、暂存区边界、冲突策略和 CI 只读职责。
+- [ ] 更新本计划中的实施与验证状态；不把未运行的本地测试或 CI 标记为完成。
+
+### 验收
+
+- [ ] 运行 Release Schedule 回归测试及项目完整检查。
+- [ ] 运行格式检查与 Lint。
+- [ ] 检查最终 diff，确认没有无关文件或发布逻辑变化。
+- [ ] Push 后核对与最新 Commit SHA 对应的 Push / PR Workflow 结果。
+- [ ] PR #33 保持 Open，不合并，不改写历史。
+
+---
+
+## 历史方案与 Review 记录
+
+以下内容记录本轮 Hook 迁移前的实现与 Review 结果。原先由 GitHub Actions 执行双向同步的设计已被本轮计划替代，不再作为最终架构。
+
 # Release Schedule 双向同步计划
 
 ## 已确认的行为
@@ -86,3 +127,4 @@
 - 不增加第三方依赖。
 - 不改写既有 PR 历史；新增 Commit 采用正常追加方式。
 - 不合并 PR；CI 结果与代码交付分开报告。
+
