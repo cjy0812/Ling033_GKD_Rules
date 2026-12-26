@@ -52,8 +52,11 @@
 ### 本轮验证
 
 - [x] Push Workflow（运行于 `89f9a1e`）通过：<https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/51932129943>；自动修复后的 `bun run check`、`bun fmt --check`、`bun lint` 均成功，且自动修复 Commit `d21b291` 已成功 Push。
-- [ ] PR Workflow 曾在自动修复提交前的 `89f9a1e` 上因格式检查失败：<https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/51932133783>。该结果不代表最终修复树；追加本计划 Commit 以触发针对自动修复后树的 PR 检查。
-- [x] 自动修复 Workflow 的 Commit 与 Push 步骤确实执行并成功；未把 skipped 步骤记为成功。
+- [x] PR Workflow 在最终自动修复后代码 SHA `c48f056` 上通过：<https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/51932262554>；TypeScript、订阅检查、17 项回归测试、格式、Lint 与工作区检查均成功。
+- [x] Push Workflow 在 `c48f056` 上通过：<https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/51932257423>；本次 Push 步骤为 skipped，因为没有新的自动修复改动，不将其记作实际推送。
+- [x] 自动修复 Workflow 在 `89f9a1e` 上执行 Commit/Push 并成功：<https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/51932129943>；实际生成并推送 `d21b291`，之后对最终工作区执行的项目检查、格式检查和 Lint 均通过。
+- [x] PR Workflow 曾在自动修复提交前的 `89f9a1e` 上因格式检查失败：<https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/51932133783>；已在自动修复后代码 SHA `c48f056` 上重新运行并通过。
+- [x] 区分真实 Push 与 skipped：仅将 `89f9a1e` 对应运行标记为实际 Commit/Push 成功。
 
 ---
 
