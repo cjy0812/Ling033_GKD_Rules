@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test';
+import { encodeBadgeValue } from './updateReadMeMd';
 import { execFileSync } from 'node:child_process';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -323,5 +324,17 @@ describe('Git change range detection', () => {
     expect(changes.changedFiles.has('package.json')).toBe(false);
     expect(changes.changedFiles.size).toBe(0);
     expect(initial).toBeTruthy();
+  });
+});
+
+describe('README badge URL encoding', () => {
+  it('encodes Cron whitespace and special path characters', () => {
+    expect(encodeBadgeValue('0 * * * *')).toBe('0%20*%20*%20*%20*');
+  });
+
+  it('escapes timezone hyphens for Shields badge messages', () => {
+    expect(encodeBadgeValue('America/Port-au-Prince')).toBe(
+      'America%2FPort--au--Prince',
+    );
   });
 });

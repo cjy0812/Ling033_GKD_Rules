@@ -4,6 +4,11 @@ import { formatReleaseTime, getReleaseConfig } from './releaseTime';
 // Resolve project files from this script instead of the current shell directory.
 const root = import.meta.dir + '/..';
 
+// Shields 将消息中的连字符解释为字段分隔符，使用双连字符转义。
+// Shields treats hyphens as separators; double them inside badge messages.
+export const encodeBadgeValue = (value: string) =>
+  encodeURIComponent(value).replaceAll('-', '--');
+
 // 从构建产物 README 中提取统计数据和版本号。
 // Read generated statistics and version from the build artifact README.
 const parseReadMeMd = async () => {
@@ -39,11 +44,11 @@ export const updateReadMeMd = async () => {
     .replaceAll('{{VERSION}}', VERSION)
     .replaceAll(
       '{{RELEASE_TIME}}',
-      encodeURIComponent(formatReleaseTime(releaseConfig)),
+      encodeBadgeValue(formatReleaseTime(releaseConfig)),
     )
     .replaceAll(
       '{{RELEASE_TIMEZONE}}',
-      encodeURIComponent(releaseConfig.timezone ?? 'UTC'),
+      encodeBadgeValue(releaseConfig.timezone ?? 'UTC'),
     )
     .replaceAll(
       '{{RELEASE_WORKFLOW_PATH}}',
