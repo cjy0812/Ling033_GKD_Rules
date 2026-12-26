@@ -410,7 +410,7 @@ export const syncStagedChanges = async (projectRoot = root) => {
     'package.json',
     workflowPath,
   ])
-    .split(/\\r?\\n/)
+    .split(/\r?\n/)
     .filter(Boolean);
   if (stagedConfigPaths.length === 0) {
     console.log('No staged release config files; skipping synchronization.');
