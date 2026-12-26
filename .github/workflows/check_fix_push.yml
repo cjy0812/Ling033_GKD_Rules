@@ -6,25 +6,14 @@ on:
       - '**'
 
 permissions:
-  contents: write
-
-# 排队处理同一分支的 push；启动时检出最新分支，并在推送冲突时重试。
-# Queue branch pushes, check out the latest tip, and retry if the branch advances.
-concurrency:
-  group: check-fix-push-${{ github.ref }}
-  queue: max
+  contents: read
 
 jobs:
   check:
     runs-on: ubuntu-latest
-    if: |
-      ${{ github.event.deleted != true && github.event.head_commit.message != 'chore(actions): check_format_lint' }}
     steps:
-      - name: 检出当前分支最新代码
+      - name: 检出仓库代码
         uses: actions/checkout@v7
-        with:
-          ref: ${{ github.ref }}
-          fetch-depth: 0
 
       - name: 配置 Bun
         uses: oven-sh/setup-bun@v2
@@ -32,74 +21,20 @@ jobs:
       - name: 安装项目依赖
         run: bun install --frozen-lockfile
 
-      - name: 按最新远端 HEAD 同步、验证并普通推送
-        env:
-          RELEASE_DIFF_BASE: ${{ github.event.before }}
-          RELEASE_DIFF_MODE: push
-          GITHUB_EVENT_PATH: ${{ github.event_path }}
+      - name: 执行项目检查
+        run: bun run check
+
+      - name: 检查代码格式
+        run: bun fmt --check
+
+      - name: 检查代码规范
+        run: bun lint
+
+      - name: 检查工作区状态
         run: |
-          set -euo pipefail
-          branch="${GITHUB_REF_NAME}"
-
-          # 最多重试五次；每次都从远端最新 HEAD 重新计算变更范围。
-          # Retry at most five times, recalculating from the latest remote HEAD.
-          for attempt in 1 2 3 4 5; do
-            git fetch --no-tags origin "$branch"
-            base_head="$(git rev-parse FETCH_HEAD)"
-            git reset --hard "$base_head"
-            export RELEASE_DIFF_HEAD="$base_head"
-
-            bun ./scripts/releaseTime.ts --sync-from-changes
-            bun ./scripts/updateReadMeMd.ts
-            bun run check
-            bun fmt
-            bun run lint:fix
-
-            # 最终提交前必须验证自动修复后的工作区。
-            # Validate the final workspace after all automatic fixes.
-            bun run check
-            bun fmt --check
-            bun lint
-
-            if [ -n "$(git status --porcelain)" ]; then
-              git config --local user.email github-actions[bot]@users.noreply.github.com
-              git config --local user.name github-actions[bot]
-              git add -A
-              git --no-pager diff --cached
-              git -c core.hooksPath=/dev/null commit -m "chore(actions): check_format_lint"
-            fi
-
-            # 如果检查期间分支已前进，丢弃本地结果并从新 HEAD 重算。
-            # If the branch moved during checks, discard local output and retry.
-            git fetch --no-tags origin "$branch"
-            latest_remote="$(git rev-parse FETCH_HEAD)"
-            if [ "$latest_remote" != "$base_head" ]; then
-              echo "Branch advanced during validation; retrying from latest HEAD."
-              continue
-            fi
-
-            local_head="$(git rev-parse HEAD)"
-            if [ "$local_head" = "$base_head" ]; then
-              echo "No generated changes; branch is already synchronized."
-              exit 0
-            fi
-
-            # 普通 fast-forward push；不使用 force 或 force-with-lease。
-            # Use a normal fast-forward push; never force-update the branch.
-            if git -c core.hooksPath=/dev/null push origin "HEAD:refs/heads/$branch"; then
-              exit 0
-            fi
-
-            # Push 失败后区分并发前进与权限/保护规则拒绝。
-            # Distinguish a concurrent update from a permission or policy rejection.
-            git fetch --no-tags origin "$branch"
-            latest_remote="$(git rev-parse FETCH_HEAD)"
-            if [ "$latest_remote" = "$base_head" ]; then
-              echo "Push was rejected and the remote branch did not advance; check token permissions."
-              exit 1
-            fi
-            echo "Branch advanced during push; retrying from latest HEAD."
-          done
-
-          echo "Branch kept advancing; aborting after five attempts."
-          exit 1
+          status=$(git status --porcelain)
+          if [ -n "$status" ]; then
+            echo "检查命令不应修改工作区，检测到意外改动："
+            git --no-pager diff
+            exit 1
+          fi
