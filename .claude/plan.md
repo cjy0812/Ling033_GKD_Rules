@@ -32,17 +32,17 @@
 
 - [x] 修正模板中 Release Schedule 的编辑说明，明确 JSON 与 YAML 两个入口及冲突规则。
 - [x] 根据更新后的模板与 dist 统计重新生成根目录 README.md。
-- [x] README 发布时间与 timezone 徽章值按 URL path segment 编码。
+- [x] README 发布时间与 timezone 徽章值使用 `encodeURIComponent`，并将 Shields 消息中的连字符转义为双连字符。
 - [x] 保存 GitHub Actions 实践摘要与上游来源，供后续 Agent 复用。
 
 ### 验证与交付
 
 - [x] `bun install --frozen-lockfile` 成功（见最终 push Workflow）。
-- [x] `bun run check` 成功，包含 13 项 Bun 原生回归测试。
+- [x] `bun run check` 成功，包含 15 项 Bun 原生回归测试。
 - [x] `bun fmt --check` 与 `bun lint` 在自动修复后通过。
 - [x] 自动修复结果已提交并推送：[`282e323`](https://github.com/cjy0812/Ling033_GKD_Rules/commit/282e323a38896c4144cef4504bd32f76e7f04633)。
-- [x] 最终 push Workflow 全部步骤通过：<https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/51912580572>。
-- [x] 最终 PR Workflow 全部步骤通过：<https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/51912589021>。
+- [x] 最终 push Workflow 全部步骤通过：<https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/51913115567>。
+- [x] 最终 PR Workflow 全部步骤通过：<https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/51913121106>。
 - [x] JSON-only、YAML-only、双边一致/冲突、已有漂移场景均有自动化测试。
 - [x] 非法 Cron、非法 timezone、并发编辑保护均有自动化测试。
 - [x] 首次多 Commit push、基准缺失、force-push、PR merge-base 场景均有自动化测试。
@@ -56,7 +56,7 @@
 - [x] **A2**：普通 push 使用完整 before..head 范围；首次分支 push 检查事件中的完整 commits 列表，并通过 Git 祖先关系判断最后一次配置修改；基准缺失、force-push 历史不连续或提交无法排序时 fail closed。
 - [x] **A3**：使用 `queue: max`，避免同组 pending run 被后续事件替换；GitHub 文档说明最多排队 100 个 run。
 - [x] **A4**：从同一份 package.json 原始快照读取配置，并以该快照作为写入前校验基线。
-- [x] **A7**：新增 `scripts/releaseTime.test.ts`，13 项回归测试全部通过。
+- [x] **A7**：新增 `scripts/releaseTime.test.ts`，15 项回归测试、28 次断言全部通过。
 
 ### P2：边界行为与文档生成
 
@@ -66,12 +66,17 @@
 
 ### P3：展示与状态准确性
 
-- [x] **B3**：发布时间与 timezone 徽章值使用 `encodeURIComponent`。
+- [x] **B3**：发布时间与 timezone 徽章值使用 `encodeURIComponent`；Shields 消息中的连字符再转义为双连字符，覆盖 `America/Port-au-Prince`。
 - [x] **B4**：修正无证据的推送成功状态；当前状态均按实际 Workflow 运行和提交记录标注。
 
 ### 明确暂缓
 
 - [ ] **B1**：Cron 支持范围的模板说明暂缓，遵守用户此前对 Template.md / README 配置规则的决定；本轮不改模板配置说明。
+
+### 其他 Review 意见
+
+- [x] Codex：`bun.lock` 已包含 `yaml@2.9.1`，且 `bun install --frozen-lockfile` 在最终 CI 通过，无需重复改锁文件。
+- [x] Codex：README 与 Cron 时间从 `gkdRelease.schedule` 动态读取，不再硬编码 04:00。
 
 ## 范围约束
 
