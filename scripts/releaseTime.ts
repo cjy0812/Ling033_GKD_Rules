@@ -409,6 +409,21 @@ export const syncStagedChanges = async (projectRoot = root) => {
   }
 
   const workflowPath = currentConfig.workflowPath;
+  const stagedConfigPaths = runGit(projectRoot, [
+    'diff',
+    '--cached',
+    '--name-only',
+    '--',
+    'package.json',
+    workflowPath,
+  ])
+    .split(/\\r?\\n/)
+    .filter(Boolean);
+  if (stagedConfigPaths.length === 0) {
+    console.log('No staged release config files; skipping synchronization.');
+    return;
+  }
+
   const headWorkflowSource = readGitFile(
     projectRoot,
     'HEAD:' + workflowPath,
@@ -430,10 +445,18 @@ export const syncStagedChanges = async (projectRoot = root) => {
   const previousWorkflowValues = headWorkflowSource
     ? getWorkflowValues(headWorkflowSource)
     : null;
+  const workflowKey = (values: { cron: string; timezone: unknown }) => {
+    let cron = values.cron;
+    try {
+      cron = parseCronExpression(cron).normalized;
+    } catch {
+      // Keep unsupported expressions distinguishable so a changed invalid value fails closed.
+    }
+    return JSON.stringify({ cron, timezone: values.timezone });
+  };
   const workflowChanged =
     previousWorkflowValues === null ||
-    previousWorkflowValues.cron !== currentWorkflowValues.cron ||
-    previousWorkflowValues.timezone !== currentWorkflowValues.timezone;
+    workflowKey(previousWorkflowValues) !== workflowKey(currentWorkflowValues);
 
   if (!packageChanged && !workflowChanged) {
     console.log('No staged Release Schedule changes; skipping synchronization.');
