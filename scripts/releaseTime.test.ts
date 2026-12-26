@@ -264,7 +264,7 @@ describe('read-only schedule validation', () => {
     expect(git(root, ['diff', '--cached', '--name-only'])).toBe('README.md');
   });
 
-  it('skips unrelated staged files before validating schedule values', async () => {
+  it('skips unrelated staged files before validation', async () => {
     const { root } = await createProject();
     await setPackageHour(root, 99);
     git(root, ['add', '--', 'package.json']);
