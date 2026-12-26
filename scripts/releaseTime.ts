@@ -344,7 +344,7 @@ const assertWorktreeMatchesIndex = (
       throw new Error(
         'Target file has unstaged edits; stage or resolve them before ' +
           'schedule synchronization: ' +
-          path,
+          path, { cause: error },
       );
     }
     throw error;
