@@ -30,8 +30,9 @@ The synchronizer compares `HEAD` with the Git index, not the working tree:
 - Both changed: accept only matching effective Cron and timezone values; otherwise fail without overwriting either side.
 - Neither changed: skip synchronization. Changes to unrelated package fields or unrelated files must not trigger a rewrite.
 - Compare normalized Cron values so whitespace and leading-zero differences do not create false conflicts.
-- Before writing a target, require its working-tree content to equal its staged content. If the target has unstaged edits, stop and ask the developer to stage or resolve them first.
+- Before writing a target, use `git diff --quiet -- <path>` to detect unstaged edits. This lets Git honor `core.autocrlf` and `.gitattributes`; do not compare raw worktree bytes with index blobs. If the target has unstaged edits, stop and ask the developer to stage or resolve them first.
 - After writing, stage only the generated counterpart file. Never use `git add -A` in this hook.
+- Regression tests include a CRLF worktree fixture to guard Windows checkout behavior.
 
 Changing `gkdRelease.workflowPath` is a separate manual migration; the hook refuses to guess which workflow should be moved.
 
