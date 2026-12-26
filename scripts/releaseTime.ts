@@ -458,7 +458,7 @@ export const getChangedFiles = async (
         '--reverse',
         eventAfter + '..' + head,
       ]);
-      for (const sha of laterCommits.split(/\\r?\\n/).filter(Boolean)) {
+      for (const sha of laterCommits.split(/\r?\n/).filter(Boolean)) {
         commitIds.add(sha);
       }
     }

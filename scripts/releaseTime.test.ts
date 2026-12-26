@@ -273,6 +273,22 @@ describe('Git change range detection', () => {
     expect(workflow).toContain("cron: '0 5 * * *'");
   });
 
+  it('includes earlier config commits in a normal multi-commit push', async () => {
+    const { root, initial } = await createProject();
+    await setPackageHour(root, 5);
+    commit(root, 'test: earlier package schedule change');
+    await writeFile(join(root, 'README.md'), '# later documentation change\\n');
+    const head = commit(root, 'docs: later README change');
+
+    await syncFromChanges(root, pushEnv(initial, head));
+
+    const workflow = await readFile(
+      join(root, '.github/workflows/build_release.yml'),
+      'utf8',
+    );
+    expect(workflow).toContain("cron: '0 5 * * *'");
+  });
+
   it('includes commits pushed after a queued first-push event', async () => {
     const { root, initial } = await createProject();
     await setPackageHour(root, 5);
