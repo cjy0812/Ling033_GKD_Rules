@@ -16,59 +16,62 @@
 - [x] 复用 `scripts/releaseTime.ts`，新增基于 Git 变更方向的同步入口。
 - [x] YAML 反向解析仅接受当前 JSON 配置模型支持的五段数字 Cron 与通配符。
 - [x] 校验 timezone 与 Cron 字段范围，非法配置直接失败。
-- [x] 写入前重新读取文件，发现并发编辑则拒绝覆盖。
+- [x] 写入前复核源文件快照，发现并发编辑则拒绝覆盖。
 - [x] 保留 `--check` 只读检查和 `release:sync` 的 JSON → YAML 默认行为。
 
 ### GitHub Actions
 
 - [x] 在现有 `check_fix_push.yml` 中先同步、再检查、最后提交并推送。
-- [ ] 使用可排队的并发策略，避免 pending run 被新事件替换。
-- [x] PR Workflow 在检查前临时同步，不向 PR 分支写入。
-- [x] PR 检查明确使用只读权限。
+- [x] 使用 `concurrency.queue: max`，同一分支最多排队 100 个 pending run，不再以新事件替换旧 pending run。
+- [x] PR Workflow 在临时工作区同步，不向 PR 分支写入。
+- [x] PR 检查明确使用 `contents: read`。
+- [x] 自动修复后重新运行检查、格式验证和 Lint，通过后才允许提交。
 - [x] 保持原有发布 Workflow 的发布逻辑不变。
 
 ### 文档与 Skill
 
 - [x] 修正模板中 Release Schedule 的编辑说明，明确 JSON 与 YAML 两个入口及冲突规则。
 - [x] 根据更新后的模板与 dist 统计重新生成根目录 README.md。
+- [x] README 发布时间与 timezone 徽章值按 URL path segment 编码。
 - [x] 保存 GitHub Actions 实践摘要与上游来源，供后续 Agent 复用。
 
 ### 验证与交付
 
-- [x] `bun install --frozen-lockfile` 成功（CI 已验证）。
-- [x] `bun run check` 成功（CI 已验证，最终结果见 PR 描述）。
-- [x] `bun fmt` 与 `bun run lint:fix` 成功（CI 已验证，最终结果见 PR 描述）。
-- [ ] 自动修复结果已提交并推送（此前运行的 push 步骤为 skipped，尚无成功证据）。
-- [x] PR 检查在自动格式化后的提交上通过（CI 已验证）。
-- [ ] JSON-only、YAML-only、双边一致/冲突等独立场景通过自动化测试。
-- [ ] 非法 Cron、非法 timezone、并发编辑保护等边界场景通过自动化测试。
-- [ ] 首次多 Commit push、基准缺失、force-push、PR merge-base 场景通过自动化测试。
-- [ ] JSON-only 变更触发 Workflow 文件更新的真实远端推送验证。
+- [x] `bun install --frozen-lockfile` 成功（见最终 push Workflow）。
+- [x] `bun run check` 成功，包含 13 项 Bun 原生回归测试。
+- [x] `bun fmt --check` 与 `bun lint` 在自动修复后通过。
+- [x] 自动修复结果已提交并推送：[`282e323`](https://github.com/cjy0812/Ling033_GKD_Rules/commit/282e323a38896c4144cef4504bd32f76e7f04633)。
+- [x] 最终 push Workflow 全部步骤通过：<https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/51912580572>。
+- [x] 最终 PR Workflow 全部步骤通过：<https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/51912589021>。
+- [x] JSON-only、YAML-only、双边一致/冲突、已有漂移场景均有自动化测试。
+- [x] 非法 Cron、非法 timezone、并发编辑保护均有自动化测试。
+- [x] 首次多 Commit push、基准缺失、force-push、PR merge-base 场景均有自动化测试。
+- [ ] JSON-only 变更触发 Workflow 文件更新的真实远端推送验证（见 A1，尚未验证）。
 
-## PR Review 修复计划（2026-12-26）
+## PR Review 修复结果（2026-12-26）
 
 ### P1：同步正确性与可靠性
 
-- [ ] **A1**：在隔离测试分支验证实际 Actions 凭据能否推送 Workflow 文件；没有运行证据前不标记通过，也不虚构可用凭据。
-- [ ] **A2**：普通 push 使用完整 before..head 范围；首次分支 push 汇总事件中全部 commits 的文件变更；基准缺失或 force-push 无法可靠识别时 fail closed。
-- [ ] **A3**：将分支级 concurrency 改为 `queue: max`，覆盖连续快速 push 场景；注意 GitHub 队列上限为 100。
-- [ ] **A4**：从同一份 package.json 原始快照读取配置并作为写入前校验基线，消除二次读取造成的并发覆盖窗口。
-- [ ] **A7**：新增 Bun 原生回归测试，覆盖双向同步、冲突、漂移、非法输入、并发保护及 Git 变更范围识别。
+- [ ] **A1**：尚未在隔离分支真实验证 Actions 凭据能否推送 `.github/workflows/build_release.yml`；不以普通文件 push 成功代替 Workflow 文件 push 证据。
+- [x] **A2**：普通 push 使用完整 before..head 范围；首次分支 push 检查事件中的完整 commits 列表，并通过 Git 祖先关系判断最后一次配置修改；基准缺失、force-push 历史不连续或提交无法排序时 fail closed。
+- [x] **A3**：使用 `queue: max`，避免同组 pending run 被后续事件替换；GitHub 文档说明最多排队 100 个 run。
+- [x] **A4**：从同一份 package.json 原始快照读取配置，并以该快照作为写入前校验基线。
+- [x] **A7**：新增 `scripts/releaseTime.test.ts`，13 项回归测试全部通过。
 
 ### P2：边界行为与文档生成
 
-- [ ] **A5**：比较前规范化支持范围内的 Cron，兼容前导零和多余空格。
-- [ ] **A6**：PR 变更范围以 merge-base(base, head)..head 计算；push 仍使用 push 事件语义。
-- [ ] **B2**：同步成功后刷新根 README 徽章，不触发完整订阅构建，不改动无关 dist 产物。
+- [x] **A5**：比较前规范化 Cron，兼容前导零和多余空格；不支持的范围、列表、步长表达式明确拒绝。
+- [x] **A6**：PR 变更范围以 merge-base(base, head)..head 计算；push 使用 push 事件语义。
+- [x] **B2**：同步后单独刷新根 README 徽章，不触发完整订阅构建，不改动 dist 产物。
 
 ### P3：展示与状态准确性
 
-- [ ] **B3**：发布时间与 timezone 徽章值按单个 URL path segment 编码。
-- [ ] **B4**：本计划只把有实际运行证据的步骤标记完成；此前 push 步骤 skipped，不计作推送成功。
+- [x] **B3**：发布时间与 timezone 徽章值使用 `encodeURIComponent`。
+- [x] **B4**：修正无证据的推送成功状态；当前状态均按实际 Workflow 运行和提交记录标注。
 
 ### 明确暂缓
 
-- [ ] **B1**：Cron 支持范围的模板说明暂缓，遵守用户此前对 Template.md / README 配置规则的暂缓决定；本轮不改模板配置说明。
+- [ ] **B1**：Cron 支持范围的模板说明暂缓，遵守用户此前对 Template.md / README 配置规则的决定；本轮不改模板配置说明。
 
 ## 范围约束
 
