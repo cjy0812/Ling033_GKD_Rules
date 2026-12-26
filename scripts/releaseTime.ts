@@ -34,10 +34,12 @@ const readPackage = async (packagePath: string) => {
 
 // 从同一份 package.json 快照读取配置，供写入前校验使用。
 // Read config and its original source from one package.json snapshot.
-export const getReleaseConfig = async (projectRoot = root) => {
+const getReleaseConfigFromSource = (
+  projectRoot: string,
+  packageSource: string,
+) => {
   const packagePath = resolve(projectRoot, 'package.json');
-  const packageSnapshot = await readPackage(packagePath);
-  const pkg = packageSnapshot.value as { gkdRelease?: ReleaseInput };
+  const pkg = JSON.parse(packageSource) as { gkdRelease?: ReleaseInput };
   const input: ReleaseInput = pkg.gkdRelease ?? {};
 
   // JSON 中的 null 表示 Cron 通配符 *，不能用 ?? 覆盖。
@@ -68,7 +70,7 @@ export const getReleaseConfig = async (projectRoot = root) => {
     typeof workflowPath !== 'string' ||
     !workflowPath.startsWith('.github/workflows/') ||
     workflowPath.includes('..') ||
-    !/\.ya?ml$/i.test(workflowPath)
+    !/\\.ya?ml$/i.test(workflowPath)
   ) {
     throw new Error(
       'gkdRelease.workflowPath must be inside .github/workflows/.',
@@ -80,14 +82,21 @@ export const getReleaseConfig = async (projectRoot = root) => {
 
   return {
     packagePath,
-    packageSource: packageSnapshot.source,
+    packageSource,
     workflowPath,
     workflowFile: resolve(projectRoot, workflowPath),
+    schedule,
     cron,
     minute: schedule.minute,
     hour: schedule.hour,
     timezone,
   };
+};
+
+export const getReleaseConfig = async (projectRoot = root) => {
+  const packagePath = resolve(projectRoot, 'package.json');
+  const packageSource = await readFile(packagePath, 'utf8');
+  return getReleaseConfigFromSource(projectRoot, packageSource);
 };
 
 // 校验时区，避免把无效值写入 Workflow。
@@ -148,12 +157,11 @@ export const formatReleaseTime = (
 
 // 解析唯一的 schedule 项，避免同步和检查逻辑各自解析 YAML。
 // Parse the single schedule entry for all sync and check modes.
-const readWorkflowSchedule = async (workflowFile: string) => {
-  const source = await readFile(workflowFile, 'utf8');
+const parseWorkflowSchedule = (source: string) => {
   const document = parseDocument(source, { version: '1.2' });
 
   if (document.errors.length) {
-    throw new Error(document.errors.map((error) => error.message).join('\n'));
+    throw new Error(document.errors.map((error) => error.message).join('\\n'));
   }
 
   const schedule = document.getIn(['on', 'schedule'], true);
@@ -167,6 +175,9 @@ const readWorkflowSchedule = async (workflowFile: string) => {
 
   return { source, document, item: schedule.items[0] };
 };
+
+const readWorkflowSchedule = async (workflowFile: string) =>
+  parseWorkflowSchedule(await readFile(workflowFile, 'utf8'));
 
 // 只在文件未被并发修改时写入，避免覆盖其他人的编辑。
 // Refuse to write if the source changed after it was read.
@@ -322,6 +333,186 @@ const runGit = (projectRoot: string, args: string[]) =>
     cwd: projectRoot,
     encoding: 'utf8',
   }).trim();
+
+const readGitFile = (projectRoot: string, revisionPath: string) => {
+  try {
+    return execFileSync('git', ['show', revisionPath], {
+      cwd: projectRoot,
+      encoding: 'utf8',
+    });
+  } catch {
+    return null;
+  }
+};
+
+const assertWorktreeMatchesIndex = async (
+  projectRoot: string,
+  path: string,
+  indexSource: string | null,
+) => {
+  if (indexSource === null) {
+    throw new Error('Cannot synchronize a missing staged target file: ' + path);
+  }
+  const worktreeSource = await readFile(resolve(projectRoot, path), 'utf8');
+  if (worktreeSource !== indexSource) {
+    throw new Error(
+      'Target file has unstaged edits; stage or resolve them before schedule synchronization: ' +
+        path,
+    );
+  }
+};
+
+const getWorkflowValues = (source: string) => {
+  const { item } = parseWorkflowSchedule(source);
+  const { cron, timezone } = getActualSchedule(item);
+  if (typeof cron !== 'string') {
+    throw new Error('Workflow schedule cron must be a string.');
+  }
+  return { cron, timezone };
+};
+
+const updateWorkflowSource = (
+  source: string,
+  cron: string,
+  timezone: string | null,
+) => {
+  const { document, item } = parseWorkflowSchedule(source);
+  item.set('cron', cron);
+  if (timezone === null) item.delete('timezone');
+  else item.set('timezone', timezone);
+  return document.toString();
+};
+
+const updatePackageSource = (
+  source: string,
+  schedule: ReleaseSchedule,
+  timezone: string | null,
+) => {
+  const pkg = JSON.parse(source) as Record<string, unknown>;
+  const release =
+    typeof pkg.gkdRelease === 'object' &&
+    pkg.gkdRelease !== null &&
+    !Array.isArray(pkg.gkdRelease)
+      ? (pkg.gkdRelease as Record<string, unknown>)
+      : {};
+  release.schedule = schedule;
+  release.timezone = timezone;
+  pkg.gkdRelease = release;
+  return JSON.stringify(pkg, null, 2) + '\\n';
+};
+
+// 只比较 HEAD 与暂存区中的目标配置；不读取未暂存改动作为同步来源。
+// Compare only staged config values with HEAD; never use unstaged edits as input.
+export const syncStagedChanges = async (projectRoot = root) => {
+  const headPackageSource = readGitFile(projectRoot, 'HEAD:package.json');
+  const indexPackageSource = readGitFile(projectRoot, ':package.json');
+  if (indexPackageSource === null) {
+    throw new Error('package.json is missing from the Git index.');
+  }
+
+  const currentConfig = getReleaseConfigFromSource(
+    projectRoot,
+    indexPackageSource,
+  );
+  const previousConfig = headPackageSource
+    ? getReleaseConfigFromSource(projectRoot, headPackageSource)
+    : null;
+
+  if (
+    previousConfig &&
+    previousConfig.workflowPath !== currentConfig.workflowPath
+  ) {
+    throw new Error(
+      'Changing gkdRelease.workflowPath requires a separate manual migration.',
+    );
+  }
+
+  const workflowPath = currentConfig.workflowPath;
+  const headWorkflowSource = readGitFile(
+    projectRoot,
+    'HEAD:' + workflowPath,
+  );
+  const indexWorkflowSource = readGitFile(
+    projectRoot,
+    ':' + workflowPath,
+  );
+  if (indexWorkflowSource === null) {
+    throw new Error('Release workflow is missing from the Git index: ' + workflowPath);
+  }
+
+  const packageChanged =
+    previousConfig === null ||
+    previousConfig.cron !== currentConfig.cron ||
+    previousConfig.timezone !== currentConfig.timezone;
+
+  const currentWorkflowValues = getWorkflowValues(indexWorkflowSource);
+  const previousWorkflowValues = headWorkflowSource
+    ? getWorkflowValues(headWorkflowSource)
+    : null;
+  const workflowChanged =
+    previousWorkflowValues === null ||
+    previousWorkflowValues.cron !== currentWorkflowValues.cron ||
+    previousWorkflowValues.timezone !== currentWorkflowValues.timezone;
+
+  if (!packageChanged && !workflowChanged) {
+    console.log('No staged Release Schedule changes; skipping synchronization.');
+    return;
+  }
+
+  if (packageChanged && workflowChanged) {
+    const normalizedWorkflowCron = parseCronExpression(
+      currentWorkflowValues.cron,
+    ).normalized;
+    validateTimezone(currentWorkflowValues.timezone);
+    if (
+      normalizedWorkflowCron !== currentConfig.cron ||
+      currentWorkflowValues.timezone !== currentConfig.timezone
+    ) {
+      throw new Error(
+        'Both staged release schedules changed and conflict; resolve package.json#gkdRelease and workflow on.schedule before committing.',
+      );
+    }
+    console.log('Both staged Release Schedule values match.');
+    return;
+  }
+
+  if (packageChanged) {
+    await assertWorktreeMatchesIndex(
+      projectRoot,
+      workflowPath,
+      indexWorkflowSource,
+    );
+    const updated = updateWorkflowSource(
+      indexWorkflowSource,
+      currentConfig.cron,
+      currentConfig.timezone,
+    );
+    if (updated !== indexWorkflowSource) {
+      await writeFile(currentConfig.workflowFile, updated, 'utf8');
+      runGit(projectRoot, ['add', '--', workflowPath]);
+      console.log('Staged workflow schedule updated from package.json.');
+    }
+    return;
+  }
+
+  const { schedule } = parseCronExpression(currentWorkflowValues.cron);
+  validateTimezone(currentWorkflowValues.timezone);
+  await assertWorktreeMatchesIndex(
+    projectRoot,
+    'package.json',
+    indexPackageSource,
+  );
+  const updated = updatePackageSource(
+    indexPackageSource,
+    schedule,
+    currentWorkflowValues.timezone,
+  );
+  if (updated !== indexPackageSource) {
+    await writeFile(currentConfig.packagePath, updated, 'utf8');
+    runGit(projectRoot, ['add', '--', 'package.json']);
+    console.log('Staged package.json schedule updated from workflow.');
+  }
+};
 
 const isCommitAncestor = (
   projectRoot: string,
@@ -571,7 +762,9 @@ export const syncFromChanges = async (
 // --check is read-only; default mode stays JSON -> YAML for release:sync.
 if (import.meta.main) {
   const args = Bun.argv.slice(2);
-  if (args.includes('--sync-from-changes')) {
+  if (args.includes('--sync-staged')) {
+    await syncStagedChanges();
+  } else if (args.includes('--sync-from-changes')) {
     await syncFromChanges();
   } else if (args.includes('--from-yaml')) {
     await syncPackageFromWorkflow();
