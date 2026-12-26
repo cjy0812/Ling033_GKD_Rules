@@ -200,7 +200,7 @@ describe('staged Git Hook synchronization', () => {
     const { root } = await createProject();
     await writeFile(
       join(root, '.gitattributes'),
-      '.github/workflows/*.yml text eol=crlf\\n',
+      '.github/workflows/*.yml text eol=crlf\n',
     );
     git(root, ['add', '--', '.gitattributes']);
     git(root, ['commit', '-m', 'test: configure workflow line endings']);
