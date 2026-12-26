@@ -1,9 +1,11 @@
 # Ling自用GKD订阅规则，偏细分与功能
 
-[![Release](https://img.shields.io/badge/发行版-v16-blue)](https://github.com/cjy0812/Ling033_GKD_Rules/releases/latest)
+[![Release](https://img.shields.io/badge/发行版-v17-blue)](https://github.com/cjy0812/Ling033_GKD_Rules/releases/latest)
 [![已适配应用](https://img.shields.io/badge/已适配应用-12-brightgreen)](./dist/README.md#应用规则)
 [![全局规则组](https://img.shields.io/badge/全局规则组-0-blueviolet)](./dist/README.md#全局规则)
 [![应用规则组](https://img.shields.io/badge/应用规则组-41-orange)](./dist/README.md#应用规则)
+[![发布时间](https://img.shields.io/badge/发布时间-04:00-red)](package.json#gkdRelease/schedule)
+[![时区](https://img.shields.io/badge/时区-Asia/Shanghai-yellow)](package.json#gkdRelease/timezone)
 
 > [!Warning]
 > 本订阅由于与其中一个仓库撞车,故更换id `233 -> 114` GKD会出现**id不同问题**无法更新,请在仓库查看详情更新链接并重新开启需要的规则
@@ -33,6 +35,7 @@ https://github.com/cjy0812/Ling033_GKD_Rules/raw/refs/heads/main/dist/gkd.json5
 
 <details>
 <summary>备用订阅源</summary>
+
 - xget源(CF?):
 
 ```txt
@@ -61,8 +64,6 @@ https://fastly.jsdelivr.net/gh/cjy0812/Ling033_GKD_Rules@main/dist/gkd.json5
 
 ### GKD规则编写工具/插件/模板
 
-- 本人自用[GKD审查工具Plus版](https://github.com/cjy0812/inspect-plus) 基于原版做出更激进的增强体验与功能修改
-
 - 使用 [GKD网页审查工具增强脚本](https://github.com/adproqwq/MakeGKDInspectBetter) 可以高度自定义从网页复制出来的规则，提高规则编写效率
 
 - 使用 [GKD订阅模板](https://github.com/gkd-kit/subscription-template) 快速构建自己的订阅
@@ -75,7 +76,7 @@ https://fastly.jsdelivr.net/gh/cjy0812/Ling033_GKD_Rules@main/dist/gkd.json5
 
 ## 🥇感谢以下开发者的贡献
 
-![img](https://contrib.rocks/image?repo=cjy0812/Ling033_GKD_Rules&max=200&_v=16)
+![img](https://contrib.rocks/image?repo=cjy0812/Ling033_GKD_Rules&max=200&_v=17)
 
 <!-- repobeats 已失效 -->
 <!-- ![Alt](https://repobeats.axiom.co/api/embed/db6f46a4bdc4e760fb51976db276f1febef5bdce.svg "报告分析图") -->
@@ -86,35 +87,39 @@ https://fastly.jsdelivr.net/gh/cjy0812/Ling033_GKD_Rules@main/dist/gkd.json5
 
 [![Star History Chart](https://starhistory.link/cjy0812/Ling033_GKD_Rules.svg?theme=rose&style=glass)](https://starhistory.link/cjy0812/Ling033_GKD_Rules)
 
+---
+
+# 模板定制
+
 ## 配置环境
 
-请安装 Bun 1.5.0 或更高版本，并使用 vscode 打开项目。本项目使用 Bun 内置的 JavaScript/TypeScript 运行时、包管理器、类型检查器、格式化器和 Lint。
+请安装 **Bun 1.5.0 或更高版本**，并使用 VS Code 打开项目。本项目使用 Bun 内置的 JavaScript/TypeScript 运行时、包管理器、类型检查器、格式化器和 Lint。
 
 > [!IMPORTANT]
 > `package.json` 的 `engines.bun` 声明最低兼容版本；GitHub Actions 自动使用 Bun 最新稳定版，无需额外维护 `.bun-version`。
 
 - Bun <https://bun.com/docs/installation>
-- vscode <https://code.visualstudio.com>
+- VS Code <https://code.visualstudio.com>
 
-安装好后使用模板, 假设您刚刚使用 `Use this template` 创建的仓库是 `https://github.com/username/subscription`
+安装好后使用模板, 假设您刚刚使用 `Use this template` 创建的仓库是 `https://github.com/[username]/subscription`
 
 接下来下载并初始化环境
 
 ```shell
-git clone https://github.com/username/subscription
+git clone https://github.com/[username]/subscription
 cd subscription
 bun install
 ```
 
-如果因为网络问题安装失败, 可以使用阿里镜像源重新安装：
+如果因为网络问题安装失败, 可以使用阿里**镜像源**重新安装：
 
 ```sh
 bun install --registry=https://registry.npmmirror.com
 ```
 
-![image](https://github.com/gkd-kit/gkd/assets/38517192/64f9da9d-8c6b-4a57-8fe8-ef13ef91346a)
+![SnowShot_2026-12-25_15-14-54](https://github.com/user-attachments/assets/83913411-4372-4afc-b0fe-7cb7a3f94348)
 
-至此环境已在 `subscription` 目录下初始化完毕, 使用 vscode 打开目录即可开始开发
+至此环境已在 `subscription` 目录下初始化完毕, 使用 VS Code 打开目录即可开始开发
 
 接下来下面所有的示例链接都基于 `username/subscription`, 请自行替换后打开
 
@@ -124,7 +129,7 @@ bun install --registry=https://registry.npmmirror.com
 
 如果您无法安装或初始化 Bun 环境, 那可以直接使用 github 网页编辑文件后在线提交, 点击下面链接即可在线编辑
 
-<https://github.com/username/subscription/edit/main/src/subscription.ts>
+<https://github.com/[username]/subscription/edit/main/src/subscription.ts>
 
 ![image](https://github.com/gkd-kit/gkd/assets/38517192/6a724cd9-b2cd-429d-bf2e-87f2c8b3d566)
 
@@ -135,13 +140,15 @@ bun install --registry=https://registry.npmmirror.com
 - 规则分类 [./src/categories.ts](./src/categories.ts)
 - 应用规则 [./src/apps](./src/apps/)
 
-在 vscode 内使用鼠标悬浮在任意字段上即可查看注释说明, 也可在 <https://gkd.li/api> 搜索查看
+在 VS Code 内使用鼠标悬浮在任意字段上即可查看注释说明, 也可在 <https://gkd.li/api> 搜索查看
 
 ![image](https://github.com/gkd-kit/gkd/assets/38517192/35400b43-0d79-4a67-bd4c-6915613488db)
 
 现在您可编辑 [./src](./src/) 下的文件来自定义您的订阅, 构建后的订阅文件处于 [./dist](./dist/) 目录下
 
-另外您必须修改 订阅详情 [./src/subscription.ts](./src/subscription.ts) 下的 id 字段, 否则可能会和其它订阅冲突, 填一个较大的随机数字即可
+> [!WARNING]
+> 您必须修改 订阅详情 [./src/subscription.ts](./src/subscription.ts) 下的 id 字段
+> 否则可能会和其它订阅冲突, 填一个较大的随机数字即可,有条件可以在github上搜索相同tag仓库对比你想要的id是否重复
 
 ## 格式修复
 
@@ -168,9 +175,30 @@ GitHub Actions 的写入权限由各工作流单独声明，无需默认开放�
 
 推荐使用 github actions 进行构建, 在 [./.github/workflows](./.github/workflows) 下有 3 个工作流
 
-我们使用其中的 `build_release.yml` 构建并发布
+我们使用其中的 `build_release.yml` 构建并发布。
 
-打开 <https://github.com/username/subscription/actions/workflows/build_release.yml>
+**修改定时发布时间：**推荐编辑 `package.json` 中的 `gkdRelease.schedule` 与 `gkdRelease.timezone`，然后运行 `bun run release:sync` 将配置同步到 `.github/workflows/build_release.yml`。如果只修改 Workflow 的 `on.schedule`，CI 会将 Cron 与 timezone 反向同步到 `package.json`。README 顶部的发布时间徽章从 `package.json` 读取。若同一次变更同时修改两边，必须保证两边一致；不一致时 CI 会报错，不会擅自覆盖任何一侧。
+
+例如北京时间每天 04:00，对应配置为：
+
+```json
+{
+  "gkdRelease": {
+    "schedule": {
+      "minute": 0,
+      "hour": 4,
+      "dayOfMonth": null,
+      "month": null,
+      "dayOfWeek": null
+    },
+    "timezone": "Asia/Shanghai"
+  }
+}
+```
+
+GitHub Actions 读取的是 Workflow 中静态的 Cron 与 timezone，因此同步后的 YAML 仍是实际触发配置。
+
+打开 <https://github.com/[username]/subscription/actions/workflows/build_release.yml>
 
 然后点击右侧的 `Run workflow` 即可运行并发布
 
@@ -179,14 +207,14 @@ GitHub Actions 的写入权限由各工作流单独声明，无需默认开放�
 构建后订阅将输出到 dist 目录下, gkd.json 的文件订阅地址如下, 复制后到 GKD 添加即可
 
 ```txt
-https://raw.githubusercontent.com/username/subscription/main/dist/gkd.json5
+https://raw.githubusercontent.com/[username]/subscription/main/dist/gkd.json5
 ```
 
 ## 镜像加速
 
 raw.githubusercontent.com 在大陆的访问常常无法访问
 
-您可以换成 <https://cdn.jsdelivr.net/gh/username/subscription@main/dist/gkd.json5> 加速访问
+您可以换成 <https://cdn.jsdelivr.net/gh/[username]/subscription@main/dist/gkd.json5> 加速访问
 
 如果无法访问 raw.githubusercontent.com 和 fastly.jsdelivr.net, 可以使用 CloudFlare 托管加速访问
 

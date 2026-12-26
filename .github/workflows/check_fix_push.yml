@@ -8,20 +8,34 @@ on:
 permissions:
   contents: write
 
+# 同一分支串行执行，避免两个自动修复任务同时推送。
+# Serialize runs per branch to avoid competing pushes.
+concurrency:
+  group: check-fix-push-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   check:
     runs-on: ubuntu-latest
     if: |
-      ${{ github.event.head_commit.message!='chore(actions): check_format_lint' }}
+      ${{ github.event.head_commit.message != 'chore(actions): check_format_lint' }}
     steps:
       - name: 检出仓库代码
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: 配置 Bun
         uses: oven-sh/setup-bun@v2
 
       - name: 安装项目依赖
         run: bun install --frozen-lockfile
+
+      - name: 按本次变更方向同步 Release Schedule
+        env:
+          RELEASE_DIFF_BASE: ${{ github.event.before }}
+          RELEASE_DIFF_HEAD: ${{ github.sha }}
+        run: bun ./scripts/releaseTime.ts --sync-from-changes
 
       - name: 执行项目检查
         run: bun run check
@@ -32,7 +46,7 @@ jobs:
       - name: 自动修复静态检查问题
         run: bun run lint:fix
 
-      - name: 提交自动修复结果
+      - name: 提交自动修复与配置同步结果
         id: commit
         run: |
           if [ -n "$(git status --porcelain)" ]; then
@@ -43,11 +57,12 @@ jobs:
             git -c core.hooksPath=/dev/null commit -m "chore(actions): check_format_lint"
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
-            echo "No auto-fixes were needed"
+            echo "No auto-fixes or schedule sync were needed"
             echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # 将当前 HEAD 推送到触发本次工作流的远程分支；GITHUB_REF_NAME 是 GitHub Actions 提供的分支名。
+      # GITHUB_TOKEN 推送不会再次触发普通 push workflow，因此本次运行已在推送前完成检查。
+      # GITHUB_TOKEN pushes do not trigger another push workflow; checks run before this push.
       - name: 推送修复后的代码
         if: ${{ steps.commit.outputs.changed == 'true' }}
         run: git -c core.hooksPath=/dev/null push origin "HEAD:${GITHUB_REF_NAME}"

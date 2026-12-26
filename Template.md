@@ -177,16 +177,26 @@ GitHub Actions 的写入权限由各工作流单独声明，无需默认开放�
 
 我们使用其中的 `build_release.yml` 构建并发布。
 
-**修改定时发布时间：**只需编辑 `.github/workflows/build_release.yml` 中的 `on.schedule`，同时设置 `cron` 和 `timezone`。README 顶部的发布时间徽章会在 `bun run build` 时从该工作流自动读取，无需在 `package.json` 重复定义。GitHub Actions 在解析定时触发器时不支持读取 JSON 配置或使用 `${{ }}` 表达式，因此 `cron` 必须保持静态值。
+**修改定时发布时间：**推荐编辑 `package.json` 中的 `gkdRelease.schedule` 与 `gkdRelease.timezone`，然后运行 `bun run release:sync` 将配置同步到 `.github/workflows/build_release.yml`。如果只修改 Workflow 的 `on.schedule`，CI 会将 Cron 与 timezone 反向同步到 `package.json`。README 顶部的发布时间徽章从 `package.json` 读取。若同一次变更同时修改两边，必须保证两边一致；不一致时 CI 会报错，不会擅自覆盖任何一侧。
 
-例如北京时间每天 04:00：
+例如北京时间每天 04:00，对应配置为：
 
-```yaml
-on:
-  schedule:
-    - cron: '0 4 * * *'
-      timezone: 'Asia/Shanghai'
+```json
+{
+  "gkdRelease": {
+    "schedule": {
+      "minute": 0,
+      "hour": 4,
+      "dayOfMonth": null,
+      "month": null,
+      "dayOfWeek": null
+    },
+    "timezone": "Asia/Shanghai"
+  }
+}
 ```
+
+GitHub Actions 读取的是 Workflow 中静态的 Cron 与 timezone，因此同步后的 YAML 仍是实际触发配置。
 
 打开 <https://github.com/[username]/subscription/actions/workflows/build_release.yml>
 

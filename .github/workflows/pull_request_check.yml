@@ -5,11 +5,16 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: 获取 PR 变更文件列表
         id: changed_files
@@ -37,8 +42,19 @@ jobs:
       - name: 安装依赖
         run: bun install --frozen-lockfile
 
+      - name: 根据 PR 变更方向临时同步 Release Schedule
+        env:
+          RELEASE_DIFF_BASE: ${{ github.event.pull_request.base.sha }}
+          RELEASE_DIFF_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: bun ./scripts/releaseTime.ts --sync-from-changes
+
       - name: 检查 TypeScript 和 GKD 订阅
         run: bun run check
+
+      # PR 检查只验证同步结果，不提交临时生成的另一侧配置。
+      # PR checks validate the synchronized workspace but never commit it.
+      - name: 清理临时同步改动
+        run: git stash push -m "temporary release schedule sync"
 
       - name: 检查代码格式
         run: bun fmt --check
