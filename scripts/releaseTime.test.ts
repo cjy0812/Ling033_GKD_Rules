@@ -131,6 +131,16 @@ describe('staged Git Hook synchronization', () => {
     await expect(syncStagedChanges(root)).resolves.toBeUndefined();
   });
 
+  it('accepts equivalent Cron formatting when both staged values match', async () => {
+    const { root } = await createProject();
+    await setPackageHour(root, 5);
+    await setWorkflow(root, '00  05 * * *');
+    git(root, ['add', '--', 'package.json', '.github/workflows/build_release.yml']);
+
+    await expect(syncStagedChanges(root)).resolves.toBeUndefined();
+    await expect(checkSchedule(root)).resolves.toBeUndefined();
+  });
+
   it('rejects conflicting staged changes without choosing a side', async () => {
     const { root } = await createProject();
     await setPackageHour(root, 5);
@@ -217,7 +227,7 @@ describe('read-only schedule validation', () => {
 
   it('skips an unrelated staged file without changing either schedule file', async () => {
     const { root } = await createProject();
-    await writeFile(join(root, 'README.md'), '# unrelated staged edit\\n');
+    await writeFile(join(root, 'README.md'), '# unrelated staged edit\n');
     git(root, ['add', '--', 'README.md']);
 
     await expect(syncStagedChanges(root)).resolves.toBeUndefined();
