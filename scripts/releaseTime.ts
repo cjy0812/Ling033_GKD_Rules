@@ -337,7 +337,8 @@ const assertWorktreeMatchesIndex = async (
   const worktreeSource = await readFile(resolve(projectRoot, path), 'utf8');
   if (worktreeSource !== indexSource) {
     throw new Error(
-      'Target file has unstaged edits; stage or resolve them before schedule synchronization: ' +
+      'Target file has unstaged edits; stage or resolve them before ' +
+        'schedule synchronization: ' +
         path,
     );
   }
@@ -433,7 +434,9 @@ export const syncStagedChanges = async (projectRoot = root) => {
     ':' + workflowPath,
   );
   if (indexWorkflowSource === null) {
-    throw new Error('Release workflow is missing from the Git index: ' + workflowPath);
+    throw new Error(
+      'Release workflow is missing from the Git index: ' + workflowPath,
+    );
   }
 
   const packageChanged =
@@ -450,7 +453,7 @@ export const syncStagedChanges = async (projectRoot = root) => {
     try {
       cron = parseCronExpression(cron).normalized;
     } catch {
-      // Keep unsupported expressions distinguishable so a changed invalid value fails closed.
+      // Keep unsupported expressions distinguishable so changed invalid values fail closed.
     }
     return JSON.stringify({ cron, timezone: values.timezone });
   };
@@ -459,7 +462,7 @@ export const syncStagedChanges = async (projectRoot = root) => {
     workflowKey(previousWorkflowValues) !== workflowKey(currentWorkflowValues);
 
   if (!packageChanged && !workflowChanged) {
-    console.log('No staged Release Schedule changes; skipping synchronization.');
+    console.log('No staged schedule changes; skipping synchronization.');
     return;
   }
 
@@ -473,7 +476,8 @@ export const syncStagedChanges = async (projectRoot = root) => {
       currentWorkflowValues.timezone !== currentConfig.timezone
     ) {
       throw new Error(
-        'Both staged release schedules changed and conflict; resolve package.json#gkdRelease and workflow on.schedule before committing.',
+        'Both staged release schedules changed and conflict; resolve ' +
+          'package.json#gkdRelease and workflow on.schedule before committing.',
       );
     }
     console.log('Both staged Release Schedule values match.');
