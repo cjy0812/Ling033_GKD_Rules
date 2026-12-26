@@ -96,16 +96,21 @@ afterEach(async () => {
 });
 
 describe('staged Git Hook synchronization', () => {
-  it('syncs only a staged gkdRelease schedule change into the workflow', async () => {
+  it('syncs staged JSON schedule changes into the workflow', async () => {
     const { root } = await createProject();
     await setPackageHour(root, 5);
     git(root, ['add', '--', 'package.json']);
 
     await syncStagedChanges(root);
 
-    const stagedWorkflow = git(root, ['show', ':.github/workflows/build_release.yml']);
+    const stagedWorkflow = git(root, [
+      'show',
+      ':.github/workflows/build_release.yml',
+    ]);
     expect(stagedWorkflow).toContain("cron: '0 5 * * *'");
-    expect(git(root, ['diff', '--cached', '--name-only']).split(/\r?\n/)).toContain(
+    expect(
+      git(root, ['diff', '--cached', '--name-only']).split(/\r?\n/),
+    ).toContain(
       '.github/workflows/build_release.yml',
     );
   });
@@ -126,16 +131,26 @@ describe('staged Git Hook synchronization', () => {
     const { root } = await createProject();
     await setPackageHour(root, 5);
     await setWorkflow(root, '0 5 * * *');
-    git(root, ['add', '--', 'package.json', '.github/workflows/build_release.yml']);
+    git(root, [
+      'add',
+      '--',
+      'package.json',
+      '.github/workflows/build_release.yml',
+    ]);
 
     await expect(syncStagedChanges(root)).resolves.toBeUndefined();
   });
 
-  it('accepts equivalent Cron formatting when both staged values match', async () => {
+  it('accepts equivalent Cron formatting on both sides', async () => {
     const { root } = await createProject();
     await setPackageHour(root, 5);
     await setWorkflow(root, '00  05 * * *');
-    git(root, ['add', '--', 'package.json', '.github/workflows/build_release.yml']);
+    git(root, [
+      'add',
+      '--',
+      'package.json',
+      '.github/workflows/build_release.yml',
+    ]);
 
     await expect(syncStagedChanges(root)).resolves.toBeUndefined();
     await expect(checkSchedule(root)).resolves.toBeUndefined();
@@ -145,18 +160,28 @@ describe('staged Git Hook synchronization', () => {
     const { root } = await createProject();
     await setPackageHour(root, 5);
     await setWorkflow(root, '0 6 * * *');
-    git(root, ['add', '--', 'package.json', '.github/workflows/build_release.yml']);
+    git(root, [
+      'add',
+      '--',
+      'package.json',
+      '.github/workflows/build_release.yml',
+    ]);
 
     const packageBefore = git(root, ['show', ':package.json']);
-    const workflowBefore = git(root, ['show', ':.github/workflows/build_release.yml']);
-    await expect(syncStagedChanges(root)).rejects.toThrow('schedules changed and conflict');
+    const workflowBefore = git(root, [
+      'show',
+      ':.github/workflows/build_release.yml',
+    ]);
+    await expect(syncStagedChanges(root)).rejects.toThrow(
+      'schedules changed and conflict',
+    );
     expect(git(root, ['show', ':package.json'])).toBe(packageBefore);
     expect(git(root, ['show', ':.github/workflows/build_release.yml'])).toBe(
       workflowBefore,
     );
   });
 
-  it('skips package.json changes outside gkdRelease schedule values', async () => {
+  it('skips package metadata changes outside the release schedule', async () => {
     const { root } = await createProject();
     const path = join(root, 'package.json');
     const pkg = JSON.parse(await readFile(path, 'utf8'));
@@ -168,12 +193,14 @@ describe('staged Git Hook synchronization', () => {
     await syncStagedChanges(root);
 
     expect(git(root, ['diff', '--cached', '--name-only'])).toBe('package.json');
-    expect(git(root, ['show', ':.github/workflows/build_release.yml'])).toContain(
+    expect(
+      git(root, ['show', ':.github/workflows/build_release.yml']),
+    ).toContain(
       "cron: '0 4 * * *'",
     );
   });
 
-  it('refuses to overwrite unstaged edits in the synchronization target', async () => {
+  it('protects unstaged edits in the synchronization target', async () => {
     const { root } = await createProject();
     await setPackageHour(root, 5);
     git(root, ['add', '--', 'package.json']);
@@ -182,7 +209,9 @@ describe('staged Git Hook synchronization', () => {
     const workflow = await readFile(workflowPath, 'utf8');
     await writeFile(workflowPath, workflow + '# keep this unstaged edit\n');
 
-    await expect(syncStagedChanges(root)).rejects.toThrow('Target file has unstaged edits');
+    await expect(syncStagedChanges(root)).rejects.toThrow(
+      'Target file has unstaged edits',
+    );
     expect(await readFile(workflowPath, 'utf8')).toBe(
       workflow + '# keep this unstaged edit\n',
     );
@@ -205,12 +234,12 @@ describe('Cron normalization', () => {
 });
 
 describe('read-only schedule validation', () => {
-  it('detects drift between committed JSON and workflow configuration', async () => {
+  it('detects committed JSON and workflow schedule drift', async () => {
     const { root } = await createProject({ packageHour: 4, workflowHour: 3 });
     await expect(checkSchedule(root)).rejects.toThrow('configuration mismatch');
   });
 
-  it('refuses unsupported Cron and invalid timezone in staged workflow edits', async () => {
+  it('rejects invalid Cron and timezone values from staged workflow edits', async () => {
     const { root } = await createProject();
     await setWorkflow(root, '*/5 * * * *');
     git(root, ['add', '--', '.github/workflows/build_release.yml']);
@@ -225,7 +254,7 @@ describe('read-only schedule validation', () => {
     );
   });
 
-  it('skips an unrelated staged file without changing either schedule file', async () => {
+  it('skips unrelated staged files without changing schedules', async () => {
     const { root } = await createProject();
     await writeFile(join(root, 'README.md'), '# unrelated staged edit\n');
     git(root, ['add', '--', 'README.md']);
@@ -235,7 +264,7 @@ describe('read-only schedule validation', () => {
     expect(git(root, ['diff', '--cached', '--name-only'])).toBe('README.md');
   });
 
-  it('refuses to overwrite a file changed after its snapshot was read', async () => {
+  it('refuses to overwrite files changed after the snapshot was read', async () => {
     const { root } = await createProject();
     const path = join(root, 'package.json');
     const original = await readFile(path, 'utf8');
