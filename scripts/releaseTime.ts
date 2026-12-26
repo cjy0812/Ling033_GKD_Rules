@@ -70,7 +70,7 @@ const getReleaseConfigFromSource = (
     typeof workflowPath !== 'string' ||
     !workflowPath.startsWith('.github/workflows/') ||
     workflowPath.includes('..') ||
-    !/\\.ya?ml$/i.test(workflowPath)
+    !/\.ya?ml$/i.test(workflowPath)
   ) {
     throw new Error(
       'gkdRelease.workflowPath must be inside .github/workflows/.',
@@ -161,7 +161,7 @@ const parseWorkflowSchedule = (source: string) => {
   const document = parseDocument(source, { version: '1.2' });
 
   if (document.errors.length) {
-    throw new Error(document.errors.map((error) => error.message).join('\\n'));
+    throw new Error(document.errors.map((error) => error.message).join('\n'));
   }
 
   const schedule = document.getIn(['on', 'schedule'], true);
@@ -398,7 +398,7 @@ const updatePackageSource = (
   release.schedule = schedule;
   release.timezone = timezone;
   pkg.gkdRelease = release;
-  return JSON.stringify(pkg, null, 2) + '\\n';
+  return JSON.stringify(pkg, null, 2) + '\n';
 };
 
 // 只比较 HEAD 与暂存区中的目标配置；不读取未暂存改动作为同步来源。
