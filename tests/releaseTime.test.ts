@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import { encodeBadgeValue } from './updateReadMeMd';
+import { encodeBadgeValue } from '../scripts/updateReadMeMd';
 import { execFileSync } from 'node:child_process';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -9,7 +9,7 @@ import {
   checkSchedule,
   parseCronExpression,
   syncStagedChanges,
-} from './releaseTime';
+} from '../scripts/releaseTime';
 
 const roots: string[] = [];
 
