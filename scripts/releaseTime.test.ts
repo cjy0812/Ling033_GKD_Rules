@@ -42,7 +42,10 @@ const createProject = async (options?: {
     },
   };
 
-  await writeFile(join(root, 'package.json'), JSON.stringify(pkg, null, 2) + '\n');
+  await writeFile(
+    join(root, 'package.json'),
+    JSON.stringify(pkg, null, 2) + '\n',
+  );
   await writeFile(
     join(root, '.github/workflows/build_release.yml'),
     [
@@ -99,7 +102,9 @@ const pushEnv = (base: string, head: string) => ({
 });
 
 afterEach(async () => {
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+  await Promise.all(
+    roots.splice(0).map((root) => rm(root, { recursive: true, force: true })),
+  );
 });
 
 describe('Cron normalization', () => {
@@ -159,7 +164,9 @@ describe('bidirectional synchronization', () => {
     await setWorkflow(root, '0 5 * * *');
     const head = commit(root, 'test: update both sides consistently');
 
-    await expect(syncFromChanges(root, pushEnv(initial, head))).resolves.toBeUndefined();
+    await expect(
+      syncFromChanges(root, pushEnv(initial, head)),
+    ).resolves.toBeUndefined();
   });
 
   it('rejects conflicting edits without overwriting either side', async () => {
@@ -176,7 +183,9 @@ describe('bidirectional synchronization', () => {
     await expect(syncFromChanges(root, pushEnv(initial, head))).rejects.toThrow(
       'schedules conflict',
     );
-    expect(await readFile(join(root, 'package.json'), 'utf8')).toBe(packageBefore);
+    expect(await readFile(join(root, 'package.json'), 'utf8')).toBe(
+      packageBefore,
+    );
     expect(
       await readFile(join(root, '.github/workflows/build_release.yml'), 'utf8'),
     ).toBe(workflowBefore);
@@ -204,7 +213,9 @@ describe('bidirectional synchronization', () => {
     await expect(syncFromChanges(root, pushEnv(initial, head))).rejects.toThrow(
       'Unsupported workflow cron',
     );
-    expect(await readFile(join(root, 'package.json'), 'utf8')).toBe(packageBefore);
+    expect(await readFile(join(root, 'package.json'), 'utf8')).toBe(
+      packageBefore,
+    );
 
     const nextBase = git(root, ['rev-parse', 'HEAD']);
     await setWorkflow(root, '0 4 * * *', 'Mars/Phobos');
@@ -212,7 +223,9 @@ describe('bidirectional synchronization', () => {
     await expect(
       syncFromChanges(root, pushEnv(nextBase, nextHead)),
     ).rejects.toThrow('Invalid release timezone');
-    expect(await readFile(join(root, 'package.json'), 'utf8')).toBe(packageBefore);
+    expect(await readFile(join(root, 'package.json'), 'utf8')).toBe(
+      packageBefore,
+    );
   });
 
   it('refuses to overwrite a file changed after its snapshot was read', async () => {

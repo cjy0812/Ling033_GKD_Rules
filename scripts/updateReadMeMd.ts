@@ -37,8 +37,14 @@ export const updateReadMeMd = async () => {
     .replaceAll('{{GROUP_SIZE}}', GROUP_SIZE)
     .replaceAll('{{GLOBALGROUP_SIZE}}', GLOBALGROUP_SIZE)
     .replaceAll('{{VERSION}}', VERSION)
-    .replaceAll('{{RELEASE_TIME}}', encodeURIComponent(formatReleaseTime(releaseConfig)))
-    .replaceAll('{{RELEASE_TIMEZONE}}', encodeURIComponent(releaseConfig.timezone ?? 'UTC'))
+    .replaceAll(
+      '{{RELEASE_TIME}}',
+      encodeURIComponent(formatReleaseTime(releaseConfig)),
+    )
+    .replaceAll(
+      '{{RELEASE_TIMEZONE}}',
+      encodeURIComponent(releaseConfig.timezone ?? 'UTC'),
+    )
     .replaceAll(
       '{{RELEASE_WORKFLOW_PATH}}',
       encodeURI(releaseConfig.workflowPath),
@@ -46,8 +52,8 @@ export const updateReadMeMd = async () => {
 
   // 豁免规则
   const stripped = readMeMdText
-    .replace(/\`\`\`[\s\S]*?\`\`\`/g, '') // fenced code blocks
-    .replace(/\`[^\`]*\`/g, ''); // inline code
+    .replace(/```[\s\S]*?```/g, '') // fenced code blocks
+    .replace(/`[^`]*`/g, ''); // inline code
 
   // 未替换的模板变量应立即报错，避免生成不完整 README。
   // Fail fast if any template placeholder remains unresolved.

@@ -4,8 +4,8 @@
 [![已适配应用](https://img.shields.io/badge/已适配应用-12-brightgreen)](./dist/README.md#应用规则)
 [![全局规则组](https://img.shields.io/badge/全局规则组-0-blueviolet)](./dist/README.md#全局规则)
 [![应用规则组](https://img.shields.io/badge/应用规则组-41-orange)](./dist/README.md#应用规则)
-[![发布时间](https://img.shields.io/badge/发布时间-04:00-red)](package.json#gkdRelease/schedule)
-[![时区](https://img.shields.io/badge/时区-Asia/Shanghai-yellow)](package.json#gkdRelease/timezone)
+[![发布时间](https://img.shields.io/badge/发布时间-04%3A00-red)](package.json#gkdRelease/schedule)
+[![时区](https://img.shields.io/badge/时区-Asia%2FShanghai-yellow)](package.json#gkdRelease/timezone)
 
 > [!Warning]
 > 本订阅由于与其中一个仓库撞车,故更换id `233 -> 114` GKD会出现**id不同问题**无法更新,请在仓库查看详情更新链接并重新开启需要的规则

@@ -188,10 +188,7 @@ const getActualSchedule = (item: WorkflowScheduleMap) => ({
   timezone: item.get('timezone') ?? null,
 });
 
-export const checkSchedule = async (
-  projectRoot = root,
-  conflict = false,
-) => {
+export const checkSchedule = async (projectRoot = root, conflict = false) => {
   const config = await getReleaseConfig(projectRoot);
   const { item } = await readWorkflowSchedule(config.workflowFile);
   const { cron: actualCron, timezone: actualTimezone } =
@@ -202,10 +199,7 @@ export const checkSchedule = async (
   }
   const normalizedCron = parseCronExpression(actualCron).normalized;
 
-  if (
-    normalizedCron !== config.cron ||
-    actualTimezone !== config.timezone
-  ) {
+  if (normalizedCron !== config.cron || actualTimezone !== config.timezone) {
     throw new Error(
       [
         conflict
@@ -335,11 +329,10 @@ const isCommitAncestor = (
   descendant: string,
 ) => {
   try {
-    execFileSync(
-      'git',
-      ['merge-base', '--is-ancestor', ancestor, descendant],
-      { cwd: projectRoot, stdio: 'ignore' },
-    );
+    execFileSync('git', ['merge-base', '--is-ancestor', ancestor, descendant], {
+      cwd: projectRoot,
+      stdio: 'ignore',
+    });
     return true;
   } catch {
     return false;
@@ -423,10 +416,14 @@ export const getChangedFiles = async (
       throw new Error('Initial push event is missing its commits array.');
     }
     if (typeof event.size === 'number' && event.size !== commits.length) {
-      throw new Error('Initial push commit list is incomplete; refusing to guess.');
+      throw new Error(
+        'Initial push commit list is incomplete; refusing to guess.',
+      );
     }
     if (event.after && event.after !== head) {
-      throw new Error('Initial push event after SHA does not match RELEASE_DIFF_HEAD.');
+      throw new Error(
+        'Initial push event after SHA does not match RELEASE_DIFF_HEAD.',
+      );
     }
 
     // Webhook 不保证 commits 数组顺序，后续用 Git 祖先关系确定先后。
@@ -437,7 +434,9 @@ export const getChangedFiles = async (
       }
       assertCommitExists(projectRoot, commit.id);
       if (!isCommitAncestor(projectRoot, commit.id, head)) {
-        throw new Error('Initial push contains a commit outside the pushed head history.');
+        throw new Error(
+          'Initial push contains a commit outside the pushed head history.',
+        );
       }
       const output = runGit(projectRoot, [
         'diff-tree',
@@ -464,7 +463,9 @@ export const getChangedFiles = async (
       );
       if (candidates.length !== 1) {
         throw new Error(
-          'Cannot determine the latest change for ' + path + '; refusing to guess.',
+          'Cannot determine the latest change for ' +
+            path +
+            '; refusing to guess.',
         );
       }
       lastChangedCommit.set(path, candidates[0]);
@@ -508,11 +509,7 @@ export const syncFromChanges = async (
   },
 ) => {
   const config = await getReleaseConfig(projectRoot);
-  const changes = await getChangedFiles(
-    projectRoot,
-    config.workflowPath,
-    env,
-  );
+  const changes = await getChangedFiles(projectRoot, config.workflowPath, env);
 
   let packageChanged = changes.changedFiles.has('package.json');
   let workflowChanged = changes.changedFiles.has(config.workflowPath);
@@ -522,11 +519,7 @@ export const syncFromChanges = async (
   if (changes.initialPush && packageChanged && workflowChanged) {
     const packageCommit = changes.lastChangedCommit.get('package.json');
     const workflowCommit = changes.lastChangedCommit.get(config.workflowPath);
-    if (
-      packageCommit &&
-      workflowCommit &&
-      packageCommit !== workflowCommit
-    ) {
+    if (packageCommit && workflowCommit && packageCommit !== workflowCommit) {
       if (isCommitAncestor(projectRoot, workflowCommit, packageCommit)) {
         workflowChanged = false;
       } else if (isCommitAncestor(projectRoot, packageCommit, workflowCommit)) {
