@@ -11,14 +11,14 @@ permissions:
 # 排队处理同一分支的 push，避免新事件替换已等待的任务。
 # Queue branch pushes instead of replacing an earlier pending run.
 concurrency:
-  group: check-fix-push-\${{ github.ref }}
+  group: check-fix-push-${{ github.ref }}
   queue: max
 
 jobs:
   check:
     runs-on: ubuntu-latest
     if: |
-      \${{ github.event.head_commit.message != 'chore(actions): check_format_lint' }}
+      ${{ github.event.head_commit.message != 'chore(actions): check_format_lint' }}
     steps:
       - name: 检出仓库代码
         uses: actions/checkout@v7
@@ -33,10 +33,10 @@ jobs:
 
       - name: 按本次变更方向同步 Release Schedule
         env:
-          RELEASE_DIFF_BASE: \${{ github.event.before }}
-          RELEASE_DIFF_HEAD: \${{ github.sha }}
+          RELEASE_DIFF_BASE: ${{ github.event.before }}
+          RELEASE_DIFF_HEAD: ${{ github.sha }}
           RELEASE_DIFF_MODE: push
-          GITHUB_EVENT_PATH: \${{ github.event_path }}
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
         run: bun ./scripts/releaseTime.ts --sync-from-changes
 
       - name: 刷新根 README 徽章
@@ -69,5 +69,5 @@ jobs:
       # GITHUB_TOKEN 推送不会再次触发普通 push workflow，因此本次运行已在推送前完成检查。
       # GITHUB_TOKEN pushes do not trigger another push workflow; checks run before this push.
       - name: 推送修复后的代码
-        if: \${{ steps.commit.outputs.changed == 'true' }}
-        run: git -c core.hooksPath=/dev/null push origin "HEAD:\${GITHUB_REF_NAME}"
+        if: ${{ steps.commit.outputs.changed == 'true' }}
+        run: git -c core.hooksPath=/dev/null push origin "HEAD:${GITHUB_REF_NAME}"
