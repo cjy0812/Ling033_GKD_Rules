@@ -48,7 +48,7 @@
     "yaml": "^2.9.1"
   },
   "simple-git-hooks": {
-    "pre-commit": "bun run lint:fix --staged && bun fmt --staged",
+    "pre-commit": "bun ./scripts/releaseTime.ts --sync-staged && bun run lint:fix --staged && bun fmt --staged",
     "pre-push": "bun run check"
   },
   "engines": {
