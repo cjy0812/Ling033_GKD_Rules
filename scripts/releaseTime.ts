@@ -314,7 +314,7 @@ type ChangeMode = 'push' | 'pull_request';
 type SyncEnvironment = {
   RELEASE_DIFF_BASE?: string;
   RELEASE_DIFF_HEAD?: string;
-  RELEASE_DIFF_MODE?: ChangeMode;
+  RELEASE_DIFF_MODE?: string;
   GITHUB_EVENT_PATH?: string;
 };
 
