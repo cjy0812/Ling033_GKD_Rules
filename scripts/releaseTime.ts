@@ -310,7 +310,6 @@ export const syncPackageFromWorkflow = async (projectRoot = root) => {
   console.log('package.json schedule updated from workflow: ' + cron);
 };
 
-type ChangeMode = 'push' | 'pull_request';
 type SyncEnvironment = {
   RELEASE_DIFF_BASE?: string;
   RELEASE_DIFF_HEAD?: string;
