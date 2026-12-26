@@ -434,14 +434,8 @@ export const syncStagedChanges = async (projectRoot = root) => {
     );
   }
 
-  const headWorkflowSource = readGitFile(
-    projectRoot,
-    'HEAD:' + workflowPath,
-  );
-  const indexWorkflowSource = readGitFile(
-    projectRoot,
-    ':' + workflowPath,
-  );
+  const headWorkflowSource = readGitFile(projectRoot, 'HEAD:' + workflowPath);
+  const indexWorkflowSource = readGitFile(projectRoot, ':' + workflowPath);
   if (indexWorkflowSource === null) {
     throw new Error(
       'Release workflow is missing from the Git index: ' + workflowPath,
