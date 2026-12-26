@@ -110,9 +110,7 @@ describe('staged Git Hook synchronization', () => {
     expect(stagedWorkflow).toContain("cron: '0 5 * * *'");
     expect(
       git(root, ['diff', '--cached', '--name-only']).split(/\r?\n/),
-    ).toContain(
-      '.github/workflows/build_release.yml',
-    );
+    ).toContain('.github/workflows/build_release.yml');
   });
 
   it('syncs a staged workflow schedule change into package.json', async () => {
@@ -195,9 +193,7 @@ describe('staged Git Hook synchronization', () => {
     expect(git(root, ['diff', '--cached', '--name-only'])).toBe('package.json');
     expect(
       git(root, ['show', ':.github/workflows/build_release.yml']),
-    ).toContain(
-      "cron: '0 4 * * *'",
-    );
+    ).toContain("cron: '0 4 * * *'");
   });
 
   it('protects unstaged edits in the synchronization target', async () => {
