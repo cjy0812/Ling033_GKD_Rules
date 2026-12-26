@@ -196,6 +196,24 @@ describe('staged Git Hook synchronization', () => {
     ).toContain("cron: '0 4 * * *'");
   });
 
+  it('respects Git-normalized line endings on checkout', async () => {
+    const { root } = await createProject();
+    git(root, ['config', 'core.autocrlf', 'true']);
+    git(root, [
+      'checkout-index',
+      '--force',
+      '--',
+      '.github/workflows/build_release.yml',
+    ]);
+
+    const workflowPath = join(root, '.github/workflows/build_release.yml');
+    expect(await readFile(workflowPath, 'utf8')).toContain('\r\n');
+
+    await setPackageHour(root, 5);
+    git(root, ['add', '--', 'package.json']);
+    await expect(syncStagedChanges(root)).resolves.toBeUndefined();
+  });
+
   it('protects unstaged edits in the synchronization target', async () => {
     const { root } = await createProject();
     await setPackageHour(root, 5);
