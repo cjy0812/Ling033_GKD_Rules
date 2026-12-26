@@ -238,9 +238,10 @@ describe('Git change range detection', () => {
     await writeFile(
       eventPath,
       JSON.stringify({
-        head,
+        after: head,
         size: 3,
-        commits: [initial, packageCommit, head].map((id) => ({ id })),
+        // 顺序故意打乱，验证实现不依赖 webhook 数组顺序。
+        commits: [head, initial, packageCommit].map((id) => ({ id })),
       }),
     );
 

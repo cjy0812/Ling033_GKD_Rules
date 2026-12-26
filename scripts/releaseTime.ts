@@ -319,7 +319,7 @@ type SyncEnvironment = {
 
 type ChangeSet = {
   changedFiles: Set<string>;
-  lastChangedIndex: Map<string, number>;
+  lastChangedCommit: Map<string, string>;
   initialPush: boolean;
 };
 
@@ -328,6 +328,23 @@ const runGit = (projectRoot: string, args: string[]) =>
     cwd: projectRoot,
     encoding: 'utf8',
   }).trim();
+
+const isCommitAncestor = (
+  projectRoot: string,
+  ancestor: string,
+  descendant: string,
+) => {
+  try {
+    execFileSync(
+      'git',
+      ['merge-base', '--is-ancestor', ancestor, descendant],
+      { cwd: projectRoot, stdio: 'ignore' },
+    );
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 const assertCommitExists = (projectRoot: string, sha: string) => {
   try {
@@ -357,11 +374,14 @@ export const getChangedFiles = async (
 
   const pathspec = ['--', 'package.json', workflowPath];
   const changedFiles = new Set<string>();
-  const lastChangedIndex = new Map<string, number>();
-  const record = (output: string, index: number) => {
+  const lastChangedCommit = new Map<string, string>();
+  const touchedCommits = new Map<string, Set<string>>();
+  const record = (output: string, commitSha: string) => {
     for (const path of output.split(/\r?\n/).filter(Boolean)) {
       changedFiles.add(path);
-      lastChangedIndex.set(path, index);
+      const commits = touchedCommits.get(path) ?? new Set<string>();
+      commits.add(commitSha);
+      touchedCommits.set(path, commits);
     }
   };
 
@@ -380,8 +400,8 @@ export const getChangedFiles = async (
       head,
       ...pathspec,
     ]);
-    record(output, 0);
-    return { changedFiles, lastChangedIndex, initialPush: false };
+    record(output, head);
+    return { changedFiles, lastChangedCommit, initialPush: false };
   }
 
   if (mode !== 'push') {
@@ -394,7 +414,7 @@ export const getChangedFiles = async (
       throw new Error('Initial push requires GITHUB_EVENT_PATH commit data.');
     }
     const event = JSON.parse(await readFile(eventPath, 'utf8')) as {
-      head?: string;
+      after?: string;
       size?: number;
       commits?: Array<{ id?: string }>;
     };
@@ -405,20 +425,20 @@ export const getChangedFiles = async (
     if (typeof event.size === 'number' && event.size !== commits.length) {
       throw new Error('Initial push commit list is incomplete; refusing to guess.');
     }
-    if (event.head && event.head !== head) {
-      throw new Error('Initial push event head does not match RELEASE_DIFF_HEAD.');
-    }
-    if (commits.length && commits.at(-1)?.id !== head) {
-      throw new Error('Initial push commit list does not end at the pushed head.');
+    if (event.after && event.after !== head) {
+      throw new Error('Initial push event after SHA does not match RELEASE_DIFF_HEAD.');
     }
 
-    // 首次推送按事件中的提交顺序记录每个配置文件最后一次变更。
-    // For a new branch, track the last commit that changed each config file.
-    for (const [index, commit] of commits.entries()) {
+    // Webhook 不保证 commits 数组顺序，后续用 Git 祖先关系确定先后。
+    // The webhook does not guarantee array order; use Git ancestry to order commits.
+    for (const commit of commits) {
       if (!commit.id) {
         throw new Error('Initial push event contains a commit without an id.');
       }
       assertCommitExists(projectRoot, commit.id);
+      if (!isCommitAncestor(projectRoot, commit.id, head)) {
+        throw new Error('Initial push contains a commit outside the pushed head history.');
+      }
       const output = runGit(projectRoot, [
         'diff-tree',
         '--root',
@@ -429,10 +449,28 @@ export const getChangedFiles = async (
         commit.id,
         ...pathspec,
       ]);
-      record(output, index);
+      record(output, commit.id);
     }
 
-    return { changedFiles, lastChangedIndex, initialPush: true };
+    // 每个配置文件必须有唯一的最新变更提交；无法排序时失败关闭。
+    // Each config file must have one latest changed commit; otherwise fail closed.
+    for (const [path, commitsForPath] of touchedCommits) {
+      const candidates = [...commitsForPath].filter((candidate) =>
+        [...commitsForPath].every(
+          (other) =>
+            other === candidate ||
+            isCommitAncestor(projectRoot, other, candidate),
+        ),
+      );
+      if (candidates.length !== 1) {
+        throw new Error(
+          'Cannot determine the latest change for ' + path + '; refusing to guess.',
+        );
+      }
+      lastChangedCommit.set(path, candidates[0]);
+    }
+
+    return { changedFiles, lastChangedCommit, initialPush: true };
   }
 
   assertCommitExists(projectRoot, base);
@@ -454,8 +492,8 @@ export const getChangedFiles = async (
     head,
     ...pathspec,
   ]);
-  record(output, 0);
-  return { changedFiles, lastChangedIndex, initialPush: false };
+  record(output, head);
+  return { changedFiles, lastChangedCommit, initialPush: false };
 };
 
 // 根据本次 Git 变更方向同步；两边都改且不一致时拒绝猜测。
@@ -477,11 +515,19 @@ export const syncFromChanges = async (
   // 新分支首次推送没有 before；以最后修改配置文件的提交判断编辑方向。
   // Initial branch pushes infer direction from each file's latest changed commit.
   if (changes.initialPush && packageChanged && workflowChanged) {
-    const packageIndex = changes.lastChangedIndex.get('package.json') ?? -1;
-    const workflowIndex =
-      changes.lastChangedIndex.get(config.workflowPath) ?? -1;
-    if (packageIndex > workflowIndex) workflowChanged = false;
-    else if (workflowIndex > packageIndex) packageChanged = false;
+    const packageCommit = changes.lastChangedCommit.get('package.json');
+    const workflowCommit = changes.lastChangedCommit.get(config.workflowPath);
+    if (
+      packageCommit &&
+      workflowCommit &&
+      packageCommit !== workflowCommit
+    ) {
+      if (isCommitAncestor(projectRoot, workflowCommit, packageCommit)) {
+        workflowChanged = false;
+      } else if (isCommitAncestor(projectRoot, packageCommit, workflowCommit)) {
+        packageChanged = false;
+      }
+    }
   }
 
   if (packageChanged && workflowChanged) {
