@@ -264,6 +264,18 @@ describe('read-only schedule validation', () => {
     expect(git(root, ['diff', '--cached', '--name-only'])).toBe('README.md');
   });
 
+  it('skips unrelated staged files before validating schedule values', async () => {
+    const { root } = await createProject();
+    await setPackageHour(root, 99);
+    git(root, ['add', '--', 'package.json']);
+    git(root, ['commit', '-m', 'test: commit invalid schedule fixture']);
+
+    await writeFile(join(root, 'README.md'), '# unrelated change\n');
+    git(root, ['add', '--', 'README.md']);
+
+    await expect(syncStagedChanges(root)).resolves.toBeUndefined();
+  });
+
   it('rejects writes after the source snapshot changes', async () => {
     const { root } = await createProject();
     const path = join(root, 'package.json');
