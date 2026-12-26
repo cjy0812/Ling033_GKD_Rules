@@ -27,10 +27,10 @@
 
 ### 验收
 
-- [ ] 运行 Release Schedule 回归测试及项目完整检查。
-- [ ] 运行格式检查与 Lint。
-- [ ] 检查最终 diff，确认没有无关文件或发布逻辑变化。
-- [ ] Push 后核对与最新 Commit SHA 对应的 Push / PR Workflow 结果。
+- [x] 运行 Release Schedule 回归测试及项目完整检查：17 项测试、30 次断言通过。
+- [x] 运行格式检查与 Lint。
+- [x] 检查最终 diff，确认本轮仅改动计划、Skill、Hook 脚本/测试、package.json 与两个检查 Workflow；未改发布 Workflow 的发布步骤。
+- [x] Push / PR Workflow 均通过：<https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/51925719084>、<https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/51925725610>，验证代码 SHA：`850f2fc7d58bbef6e63a10ede2a2ac5b6739ae12`。
 - [ ] PR #33 保持 Open，不合并，不改写历史。
 
 ---
