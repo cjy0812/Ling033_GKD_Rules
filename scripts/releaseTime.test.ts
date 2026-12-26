@@ -181,7 +181,7 @@ describe('staged Git Hook synchronization', () => {
     );
   });
 
-  it('skips package metadata changes outside the release schedule', async () => {
+  it('skips unrelated package metadata', async () => {
     const { root } = await createProject();
     const path = join(root, 'package.json');
     const pkg = JSON.parse(await readFile(path, 'utf8'));
@@ -239,7 +239,7 @@ describe('read-only schedule validation', () => {
     await expect(checkSchedule(root)).rejects.toThrow('configuration mismatch');
   });
 
-  it('rejects invalid Cron and timezone values from staged workflow edits', async () => {
+  it('rejects invalid staged Cron and timezone', async () => {
     const { root } = await createProject();
     await setWorkflow(root, '*/5 * * * *');
     git(root, ['add', '--', '.github/workflows/build_release.yml']);
@@ -264,7 +264,7 @@ describe('read-only schedule validation', () => {
     expect(git(root, ['diff', '--cached', '--name-only'])).toBe('README.md');
   });
 
-  it('refuses to overwrite files changed after the snapshot was read', async () => {
+  it('rejects writes after the source snapshot changes', async () => {
     const { root } = await createProject();
     const path = join(root, 'package.json');
     const original = await readFile(path, 'utf8');
