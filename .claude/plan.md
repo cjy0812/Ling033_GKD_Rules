@@ -41,8 +41,8 @@
 - [x] `bun run check` 成功，包含 17 项 Bun 原生回归测试。
 - [x] `bun fmt --check` 与 `bun lint` 在自动修复后通过。
 - [x] 自动修复结果已提交并推送：[`282e323`](https://github.com/cjy0812/Ling033_GKD_Rules/commit/282e323a38896c4144cef4504bd32f76e7f04633)。
-- [x] 最终 push Workflow 全部步骤通过：<https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/51913565009>。
-- [x] 最终 PR Workflow 全部步骤通过：<https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/51913213827>。
+- [x] 最终 push Workflow 全部步骤通过：<https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/51913702184>。
+- [x] 最终 PR Workflow 全部步骤通过：<https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/51913707379>。
 - [x] JSON-only、YAML-only、双边一致/冲突、已有漂移场景均有自动化测试。
 - [x] 非法 Cron、非法 timezone、并发编辑保护均有自动化测试。
 - [x] 首次多 Commit push、基准缺失、force-push、PR merge-base 场景均有自动化测试。
