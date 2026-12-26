@@ -32,6 +32,16 @@ jobs:
       - name: 自动修复静态检查问题
         run: bun run lint:fix
 
+      # 自动修复可能改变源码；提交前必须验证最终工作区。
+      - name: 检查自动修复后的项目
+        run: bun run check
+
+      - name: 检查自动修复后的格式
+        run: bun fmt --check
+
+      - name: 检查自动修复后的代码规范
+        run: bun lint
+
       - name: 提交自动修复结果
         id: commit
         run: |

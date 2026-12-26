@@ -15,6 +15,7 @@
 ### GitHub Actions
 
 - [x] `check_fix_push.yml` 保留原有自动格式化、Lint 修复、自动 Commit 和 Push；仅移除 Release Schedule 同步，权限恢复为 `contents: write`。
+- [x] 自动 Commit 前重新执行 `bun run check`、`bun fmt --check` 和 `bun lint`，确保推送的是经过复检的最终工作区。
 - [x] PR Workflow 移除临时同步、README 刷新及 stash 清理，直接检查 PR 提交树中的配置一致性。
 - [x] Push Workflow 与 PR Workflow 均通过 `bun run check` 中的 Release Schedule 只读检查验证提交内容；PR Workflow 仍保持只读。
 - [x] 不改动 `build_release.yml` 的 Schedule 或发布步骤。

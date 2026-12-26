@@ -40,7 +40,7 @@ Changing `gkdRelease.workflowPath` is a separate manual migration; the hook refu
 
 - `bun ./scripts/releaseTime.ts --check` validates JSON/YAML consistency without writing.
 - `bun run check` includes the read-only schedule check and regression tests.
-- `check_fix_push.yml` is the push-side auto-fix workflow: it runs `bun run check`, `bun fmt`, and `bun run lint:fix`; if files changed, it commits and pushes the fixes. It must not synchronize Release Schedule or regenerate README badges.
+- `check_fix_push.yml` is the push-side auto-fix workflow: it runs `bun run check`, `bun fmt`, and `bun run lint:fix`; if files changed, it commits and pushes the fixes. It must not synchronize Release Schedule or regenerate README badges. After auto-fixes, it reruns `bun run check`, `bun fmt --check`, and `bun lint` before creating the fix commit.
 - Keep the bot-commit guard so an auto-fix commit does not start another auto-fix cycle.
 - `check_fix_push.yml` needs `contents: write` for its existing branch commit/push behavior.
 - `pull_request_check.yml` remains read-only: it validates the submitted tree and must not synchronize, auto-fix, commit, or push.
