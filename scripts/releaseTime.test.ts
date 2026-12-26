@@ -212,6 +212,8 @@ describe('staged Git Hook synchronization', () => {
     ]);
 
     const workflowPath = join(root, '.github/workflows/build_release.yml');
+    const workflow = await readFile(workflowPath, 'utf8');
+    await writeFile(workflowPath, workflow.replace(/\n/g, '\r\n'));
     expect(await readFile(workflowPath, 'utf8')).toContain('\r\n');
 
     await setPackageHour(root, 5);
