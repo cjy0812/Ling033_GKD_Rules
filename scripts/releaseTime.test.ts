@@ -7,9 +7,7 @@ import { join } from 'node:path';
 import {
   assertUnchanged,
   checkSchedule,
-  getChangedFiles,
   parseCronExpression,
-  syncFromChanges,
   syncStagedChanges,
 } from './releaseTime';
 
@@ -71,12 +69,6 @@ const createProject = async (options?: {
   return { root, initial };
 };
 
-const commit = (root: string, message: string) => {
-  git(root, ['add', '.']);
-  git(root, ['commit', '-m', message]);
-  return git(root, ['rev-parse', 'HEAD']);
-};
-
 const setPackageHour = async (root: string, hour: number) => {
   const path = join(root, 'package.json');
   const pkg = JSON.parse(await readFile(path, 'utf8'));
@@ -96,12 +88,6 @@ const setWorkflow = async (
     .replace(/timezone: '[^']*'/, "timezone: '" + timezone + "'");
   await writeFile(path, updated);
 };
-
-const pushEnv = (base: string, head: string) => ({
-  RELEASE_DIFF_BASE: base,
-  RELEASE_DIFF_HEAD: head,
-  RELEASE_DIFF_MODE: 'push' as const,
-});
 
 afterEach(async () => {
   await Promise.all(
@@ -208,110 +194,35 @@ describe('Cron normalization', () => {
   });
 });
 
-describe('bidirectional synchronization', () => {
-  it('syncs JSON-only changes into the workflow', async () => {
-    const { root, initial } = await createProject();
-    await setPackageHour(root, 5);
-    const head = commit(root, 'test: change package schedule');
-
-    await syncFromChanges(root, pushEnv(initial, head));
-
-    const workflow = await readFile(
-      join(root, '.github/workflows/build_release.yml'),
-      'utf8',
-    );
-    expect(workflow).toContain("cron: '0 5 * * *'");
+describe('read-only schedule validation', () => {
+  it('detects drift between committed JSON and workflow configuration', async () => {
+    const { root } = await createProject({ packageHour: 4, workflowHour: 3 });
+    await expect(checkSchedule(root)).rejects.toThrow('configuration mismatch');
   });
 
-  it('accepts equivalent non-canonical Cron formatting after YAML-only sync', async () => {
-    const { root, initial } = await createProject();
-    await setWorkflow(root, '00  04 * * *');
-    const head = commit(root, 'test: use equivalent Cron formatting');
-
-    await syncFromChanges(root, pushEnv(initial, head));
-    await expect(checkSchedule(root)).resolves.toBeUndefined();
-  });
-
-  it('syncs YAML-only changes into package.json', async () => {
-    const { root, initial } = await createProject();
-    await setWorkflow(root, '0 6 * * *', 'UTC');
-    const head = commit(root, 'test: change workflow schedule');
-
-    await syncFromChanges(root, pushEnv(initial, head));
-
-    const pkg = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
-    expect(pkg.gkdRelease.schedule.hour).toBe(6);
-    expect(pkg.gkdRelease.timezone).toBe('UTC');
-  });
-
-  it('accepts matching edits to both sides', async () => {
-    const { root, initial } = await createProject();
-    await setPackageHour(root, 5);
-    await setWorkflow(root, '0 5 * * *');
-    const head = commit(root, 'test: update both sides consistently');
-
-    await expect(
-      syncFromChanges(root, pushEnv(initial, head)),
-    ).resolves.toBeUndefined();
-  });
-
-  it('rejects conflicting edits without overwriting either side', async () => {
-    const { root, initial } = await createProject();
-    await setPackageHour(root, 5);
-    await setWorkflow(root, '0 6 * * *');
-    const head = commit(root, 'test: create conflicting edits');
-    const packageBefore = await readFile(join(root, 'package.json'), 'utf8');
-    const workflowBefore = await readFile(
-      join(root, '.github/workflows/build_release.yml'),
-      'utf8',
-    );
-
-    await expect(syncFromChanges(root, pushEnv(initial, head))).rejects.toThrow(
-      'schedules conflict',
-    );
-    expect(await readFile(join(root, 'package.json'), 'utf8')).toBe(
-      packageBefore,
-    );
-    expect(
-      await readFile(join(root, '.github/workflows/build_release.yml'), 'utf8'),
-    ).toBe(workflowBefore);
-  });
-
-  it('detects drift when neither config file changed in the push', async () => {
-    const { root, initial } = await createProject({
-      packageHour: 4,
-      workflowHour: 3,
-    });
-    await writeFile(join(root, 'README.md'), '# unrelated change\n');
-    const head = commit(root, 'docs: unrelated change');
-
-    await expect(syncFromChanges(root, pushEnv(initial, head))).rejects.toThrow(
-      'configuration mismatch',
-    );
-  });
-
-  it('rejects unsupported Cron and invalid timezone without changing JSON', async () => {
-    const { root, initial } = await createProject();
+  it('refuses unsupported Cron and invalid timezone in staged workflow edits', async () => {
+    const { root } = await createProject();
     await setWorkflow(root, '*/5 * * * *');
-    const head = commit(root, 'test: unsupported Cron');
-
-    const packageBefore = await readFile(join(root, 'package.json'), 'utf8');
-    await expect(syncFromChanges(root, pushEnv(initial, head))).rejects.toThrow(
+    git(root, ['add', '--', '.github/workflows/build_release.yml']);
+    await expect(syncStagedChanges(root)).rejects.toThrow(
       'Unsupported workflow cron',
     );
-    expect(await readFile(join(root, 'package.json'), 'utf8')).toBe(
-      packageBefore,
-    );
 
-    const nextBase = git(root, ['rev-parse', 'HEAD']);
     await setWorkflow(root, '0 4 * * *', 'Mars/Phobos');
-    const nextHead = commit(root, 'test: invalid timezone');
-    await expect(
-      syncFromChanges(root, pushEnv(nextBase, nextHead)),
-    ).rejects.toThrow('Invalid release timezone');
-    expect(await readFile(join(root, 'package.json'), 'utf8')).toBe(
-      packageBefore,
+    git(root, ['add', '--', '.github/workflows/build_release.yml']);
+    await expect(syncStagedChanges(root)).rejects.toThrow(
+      'Invalid release timezone',
     );
+  });
+
+  it('skips an unrelated staged file without changing either schedule file', async () => {
+    const { root } = await createProject();
+    await writeFile(join(root, 'README.md'), '# unrelated staged edit\\n');
+    git(root, ['add', '--', 'README.md']);
+
+    await expect(syncStagedChanges(root)).resolves.toBeUndefined();
+
+    expect(git(root, ['diff', '--cached', '--name-only'])).toBe('README.md');
   });
 
   it('refuses to overwrite a file changed after its snapshot was read', async () => {
@@ -322,143 +233,6 @@ describe('bidirectional synchronization', () => {
     await expect(assertUnchanged(path, original)).rejects.toThrow(
       'refusing to overwrite',
     );
-  });
-});
-
-describe('Git change range detection', () => {
-  it('detects an earlier config commit on a first multi-commit push', async () => {
-    const { root, initial } = await createProject();
-    await setPackageHour(root, 5);
-    const packageCommit = commit(root, 'test: change package schedule');
-    await writeFile(join(root, 'README.md'), '# later unrelated change\n');
-    const head = commit(root, 'docs: change README');
-
-    const eventPath = join(root, 'push-event.json');
-    await writeFile(
-      eventPath,
-      JSON.stringify({
-        after: head,
-        size: 3,
-        // 顺序故意打乱，验证实现不依赖 webhook 数组顺序。
-        commits: [head, initial, packageCommit].map((id) => ({ id })),
-      }),
-    );
-
-    await syncFromChanges(root, {
-      RELEASE_DIFF_BASE: '0'.repeat(40),
-      RELEASE_DIFF_HEAD: head,
-      RELEASE_DIFF_MODE: 'push',
-      GITHUB_EVENT_PATH: eventPath,
-    });
-
-    const workflow = await readFile(
-      join(root, '.github/workflows/build_release.yml'),
-      'utf8',
-    );
-    expect(workflow).toContain("cron: '0 5 * * *'");
-  });
-
-  it('includes earlier config commits in a normal multi-commit push', async () => {
-    const { root, initial } = await createProject();
-    await setPackageHour(root, 5);
-    commit(root, 'test: earlier package schedule change');
-    await writeFile(join(root, 'README.md'), '# later documentation change\\n');
-    const head = commit(root, 'docs: later README change');
-
-    await syncFromChanges(root, pushEnv(initial, head));
-
-    const workflow = await readFile(
-      join(root, '.github/workflows/build_release.yml'),
-      'utf8',
-    );
-    expect(workflow).toContain("cron: '0 5 * * *'");
-  });
-
-  it('includes commits pushed after a queued first-push event', async () => {
-    const { root, initial } = await createProject();
-    await setPackageHour(root, 5);
-    const firstPushHead = commit(root, 'test: initial package schedule change');
-
-    const eventPath = join(root, 'queued-push-event.json');
-    await writeFile(
-      eventPath,
-      JSON.stringify({
-        after: firstPushHead,
-        size: 2,
-        commits: [initial, firstPushHead].map((id) => ({ id })),
-      }),
-    );
-
-    // 模拟该 run 排队期间，后续 push 只修改 README。
-    // Simulate a later README-only push while the first-push run is queued.
-    await writeFile(join(root, 'README.md'), '# later queued change\\n');
-    const latestHead = commit(root, 'docs: queued README change');
-
-    await syncFromChanges(root, {
-      RELEASE_DIFF_BASE: '0'.repeat(40),
-      RELEASE_DIFF_HEAD: latestHead,
-      RELEASE_DIFF_MODE: 'push',
-      GITHUB_EVENT_PATH: eventPath,
-    });
-
-    const workflow = await readFile(
-      join(root, '.github/workflows/build_release.yml'),
-      'utf8',
-    );
-    expect(workflow).toContain("cron: '0 5 * * *'");
-  });
-
-  it('fails closed when the push base is missing or not an ancestor', async () => {
-    const { root, initial } = await createProject();
-    await writeFile(join(root, 'README.md'), '# normal change\n');
-    const head = commit(root, 'docs: normal change');
-
-    await expect(
-      getChangedFiles(root, '.github/workflows/build_release.yml', {
-        RELEASE_DIFF_BASE: '1'.repeat(40),
-        RELEASE_DIFF_HEAD: head,
-        RELEASE_DIFF_MODE: 'push',
-      }),
-    ).rejects.toThrow('unavailable');
-
-    git(root, ['checkout', '--orphan', 'unrelated']);
-    git(root, ['rm', '-rf', '.']);
-    await writeFile(join(root, 'README.md'), '# unrelated history\n');
-    const unrelatedHead = commit(root, 'test: unrelated history');
-
-    await expect(
-      getChangedFiles(root, '.github/workflows/build_release.yml', {
-        RELEASE_DIFF_BASE: initial,
-        RELEASE_DIFF_HEAD: unrelatedHead,
-        RELEASE_DIFF_MODE: 'push',
-      }),
-    ).rejects.toThrow('force-push or missing history');
-  });
-
-  it('uses merge-base for PR changes and excludes base-only commits', async () => {
-    const { root, initial } = await createProject();
-    git(root, ['checkout', '-b', 'feature']);
-    await writeFile(join(root, 'README.md'), '# feature change\n');
-    const head = commit(root, 'docs: feature README');
-
-    git(root, ['checkout', 'main']);
-    await setPackageHour(root, 5);
-    const base = commit(root, 'test: base-only package change');
-
-    const changes = await getChangedFiles(
-      root,
-      '.github/workflows/build_release.yml',
-      {
-        RELEASE_DIFF_BASE: base,
-        RELEASE_DIFF_HEAD: head,
-        RELEASE_DIFF_MODE: 'pull_request',
-      },
-    );
-
-    expect(changes.changedFiles.has('README.md')).toBe(false);
-    expect(changes.changedFiles.has('package.json')).toBe(false);
-    expect(changes.changedFiles.size).toBe(0);
-    expect(initial).toBeTruthy();
   });
 });
 
