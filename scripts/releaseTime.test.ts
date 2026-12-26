@@ -198,7 +198,12 @@ describe('staged Git Hook synchronization', () => {
 
   it('respects Git-normalized line endings on checkout', async () => {
     const { root } = await createProject();
-    git(root, ['config', 'core.autocrlf', 'true']);
+    await writeFile(
+      join(root, '.gitattributes'),
+      '.github/workflows/*.yml text eol=crlf\\n',
+    );
+    git(root, ['add', '--', '.gitattributes']);
+    git(root, ['commit', '-m', 'test: configure workflow line endings']);
     git(root, [
       'checkout-index',
       '--force',
