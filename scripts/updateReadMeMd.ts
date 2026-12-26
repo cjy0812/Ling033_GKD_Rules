@@ -37,8 +37,8 @@ export const updateReadMeMd = async () => {
     .replaceAll('{{GROUP_SIZE}}', GROUP_SIZE)
     .replaceAll('{{GLOBALGROUP_SIZE}}', GLOBALGROUP_SIZE)
     .replaceAll('{{VERSION}}', VERSION)
-    .replaceAll('{{RELEASE_TIME}}', formatReleaseTime(releaseConfig))
-    .replaceAll('{{RELEASE_TIMEZONE}}', releaseConfig.timezone ?? 'UTC')
+    .replaceAll('{{RELEASE_TIME}}', encodeURIComponent(formatReleaseTime(releaseConfig)))
+    .replaceAll('{{RELEASE_TIMEZONE}}', encodeURIComponent(releaseConfig.timezone ?? 'UTC'))
     .replaceAll(
       '{{RELEASE_WORKFLOW_PATH}}',
       encodeURI(releaseConfig.workflowPath),
@@ -46,15 +46,21 @@ export const updateReadMeMd = async () => {
 
   // 豁免规则
   const stripped = readMeMdText
-    .replace(/```[\s\S]*?```/g, '') // fenced code blocks
-    .replace(/`[^`]*`/g, ''); // inline code
+    .replace(/\`\`\`[\s\S]*?\`\`\`/g, '') // fenced code blocks
+    .replace(/\`[^\`]*\`/g, ''); // inline code
 
   // 未替换的模板变量应立即报错，避免生成不完整 README。
   // Fail fast if any template placeholder remains unresolved.
   const unresolved = stripped.match(/\{\{[^{}]+\}\}/);
   if (unresolved) {
-    throw new Error(`Unresolved README template placeholder: ${unresolved[0]}`);
+    throw new Error('Unresolved README template placeholder: ' + unresolved[0]);
   }
 
   await Bun.write(readmeMdPath, readMeMdText);
 };
+
+// 允许 CI 在同步完成后单独刷新 README，不必重跑完整订阅构建。
+// Let CI refresh badges without rerunning the full subscription build.
+if (import.meta.main) {
+  await updateReadMeMd();
+}

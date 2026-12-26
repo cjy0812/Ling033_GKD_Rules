@@ -28,10 +28,10 @@ jobs:
 
       - name: 校验订阅文件变更数量
         run: |
-          for file in ${{ steps.changed_files.outputs.all_changed_files }}; do
+          for file in \${{ steps.changed_files.outputs.all_changed_files }}; do
             echo "$file was changed"
           done
-          if [ ${{ steps.changed_files.outputs.all_changed_files_count }} -gt 1 ]; then
+          if [ \${{ steps.changed_files.outputs.all_changed_files_count }} -gt 1 ]; then
             echo "your src subscription changed files count must <= 1"
             exit 1
           fi
@@ -44,17 +44,21 @@ jobs:
 
       - name: 根据 PR 变更方向临时同步 Release Schedule
         env:
-          RELEASE_DIFF_BASE: ${{ github.event.pull_request.base.sha }}
-          RELEASE_DIFF_HEAD: ${{ github.event.pull_request.head.sha }}
+          RELEASE_DIFF_BASE: \${{ github.event.pull_request.base.sha }}
+          RELEASE_DIFF_HEAD: \${{ github.event.pull_request.head.sha }}
+          RELEASE_DIFF_MODE: pull_request
         run: bun ./scripts/releaseTime.ts --sync-from-changes
 
-      - name: 检查 TypeScript 和 GKD 订阅
+      - name: 刷新根 README 徽章
+        run: bun ./scripts/updateReadMeMd.ts
+
+      - name: 检查 TypeScript、订阅与回归测试
         run: bun run check
 
       # PR 检查只验证同步结果，不提交临时生成的另一侧配置。
       # PR checks validate the synchronized workspace but never commit it.
       - name: 清理临时同步改动
-        run: git stash push -m "temporary release schedule sync"
+        run: git stash push -m "temporary release schedule sync and README refresh"
 
       - name: 检查代码格式
         run: bun fmt --check

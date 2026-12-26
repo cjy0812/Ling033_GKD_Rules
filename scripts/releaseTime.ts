@@ -4,7 +4,6 @@ import { resolve } from 'node:path';
 import { isMap, isSeq, parseDocument } from 'yaml';
 
 const root = resolve(import.meta.dir, '..');
-const packagePath = resolve(root, 'package.json');
 
 type ReleaseSchedule = Partial<{
   minute: number | null;
@@ -20,12 +19,25 @@ type ReleaseInput = {
   schedule?: ReleaseSchedule;
 };
 
-// 从 package.json 读取配置，并生成 GitHub Actions 的 Cron。
-// Read package.json and build the GitHub Actions cron expression.
-export const getReleaseConfig = async () => {
-  const pkg = (await Bun.file(packagePath).json()) as {
-    gkdRelease?: ReleaseInput;
-  };
+const fields = [
+  ['minute', 0, 59],
+  ['hour', 0, 23],
+  ['dayOfMonth', 1, 31],
+  ['month', 1, 12],
+  ['dayOfWeek', 0, 6],
+] as const;
+
+const readPackage = async (packagePath: string) => {
+  const source = await readFile(packagePath, 'utf8');
+  return { source, value: JSON.parse(source) as Record<string, unknown> };
+};
+
+// 从同一份 package.json 快照读取配置，供写入前校验使用。
+// Read config and its original source from one package.json snapshot.
+export const getReleaseConfig = async (projectRoot = root) => {
+  const packagePath = resolve(projectRoot, 'package.json');
+  const packageSnapshot = await readPackage(packagePath);
+  const pkg = packageSnapshot.value as { gkdRelease?: ReleaseInput };
   const input: ReleaseInput = pkg.gkdRelease ?? {};
 
   // JSON 中的 null 表示 Cron 通配符 *，不能用 ?? 覆盖。
@@ -38,14 +50,6 @@ export const getReleaseConfig = async () => {
     dayOfWeek: null,
     ...input.schedule,
   };
-
-  const fields = [
-    ['minute', 0, 59],
-    ['hour', 0, 23],
-    ['dayOfMonth', 1, 31],
-    ['month', 1, 12],
-    ['dayOfWeek', 0, 6],
-  ] as const;
 
   const cron = fields
     .map(([name, min, max]) => {
@@ -75,8 +79,10 @@ export const getReleaseConfig = async () => {
   validateTimezone(timezone);
 
   return {
+    packagePath,
+    packageSource: packageSnapshot.source,
     workflowPath,
-    workflowFile: resolve(root, workflowPath),
+    workflowFile: resolve(projectRoot, workflowPath),
     cron,
     minute: schedule.minute,
     hour: schedule.hour,
@@ -99,6 +105,35 @@ function validateTimezone(
     throw new Error('Invalid release timezone: ' + timezone);
   }
 }
+
+// 解析并规范化当前 JSON 配置模型支持的 Cron。
+// Parse and normalize the numeric-and-wildcard Cron subset.
+export const parseCronExpression = (cron: string) => {
+  const values = cron.trim().split(/\s+/);
+  if (values.length !== fields.length) {
+    throw new Error('Unsupported workflow cron expression: ' + cron);
+  }
+
+  const schedule: Record<string, number | null> = {};
+  const normalized = fields.map(([name, min, max], index) => {
+    const value = values[index];
+    if (value === '*') {
+      schedule[name] = null;
+      return '*';
+    }
+    if (!/^[0-9]+$/.test(value)) {
+      throw new Error('Unsupported workflow cron field ' + name + ': ' + value);
+    }
+    const number = Number(value);
+    if (!Number.isInteger(number) || number < min || number > max) {
+      throw new Error('Invalid workflow cron field ' + name + ': ' + value);
+    }
+    schedule[name] = number;
+    return String(number);
+  });
+
+  return { schedule, normalized: normalized.join(' ') };
+};
 
 // README 徽章显示固定时间；复杂 Cron 则直接显示表达式。
 // Show a clock time for fixed schedules, otherwise show the cron expression.
@@ -133,14 +168,9 @@ const readWorkflowSchedule = async (workflowFile: string) => {
   return { source, document, item: schedule.items[0] };
 };
 
-const readPackage = async () => {
-  const source = await readFile(packagePath, 'utf8');
-  return { source, value: JSON.parse(source) as Record<string, unknown> };
-};
-
 // 只在文件未被并发修改时写入，避免覆盖其他人的编辑。
 // Refuse to write if the source changed after it was read.
-const assertUnchanged = async (path: string, source: string) => {
+export const assertUnchanged = async (path: string, source: string) => {
   const latest = await readFile(path, 'utf8');
   if (latest !== source) {
     throw new Error(
@@ -158,13 +188,24 @@ const getActualSchedule = (item: WorkflowScheduleMap) => ({
   timezone: item.get('timezone') ?? null,
 });
 
-const checkSchedule = async (conflict = false) => {
-  const config = await getReleaseConfig();
+export const checkSchedule = async (
+  projectRoot = root,
+  conflict = false,
+) => {
+  const config = await getReleaseConfig(projectRoot);
   const { item } = await readWorkflowSchedule(config.workflowFile);
   const { cron: actualCron, timezone: actualTimezone } =
     getActualSchedule(item);
 
-  if (actualCron !== config.cron || actualTimezone !== config.timezone) {
+  if (typeof actualCron !== 'string') {
+    throw new Error('Workflow schedule cron must be a string.');
+  }
+  const normalizedCron = parseCronExpression(actualCron).normalized;
+
+  if (
+    normalizedCron !== config.cron ||
+    actualTimezone !== config.timezone
+  ) {
     throw new Error(
       [
         conflict
@@ -176,7 +217,8 @@ const checkSchedule = async (conflict = false) => {
         '  timezone: ' + (config.timezone ?? '(not set)'),
         '',
         'Actual workflow:',
-        '  cron: ' + String(actualCron ?? '(not set)'),
+        '  cron: ' + actualCron,
+        '  normalized cron: ' + normalizedCron,
         '  timezone: ' + String(actualTimezone ?? '(not set)'),
         '',
         'Resolve the conflict by making both values identical, or change only one side.',
@@ -189,16 +231,27 @@ const checkSchedule = async (conflict = false) => {
 
 // package.json -> Workflow：只修改受配置管理的两个 YAML 字段。
 // package.json -> Workflow: update only the two managed YAML fields.
-const syncWorkflowFromPackage = async () => {
-  const { source: packageSource } = await readPackage();
-  const config = await getReleaseConfig();
+export const syncWorkflowFromPackage = async (projectRoot = root) => {
+  const config = await getReleaseConfig(projectRoot);
   const { source, document, item } = await readWorkflowSchedule(
     config.workflowFile,
   );
   const { cron: actualCron, timezone: actualTimezone } =
     getActualSchedule(item);
 
-  if (actualCron === config.cron && actualTimezone === config.timezone) {
+  if (
+    typeof actualCron === 'string' &&
+    (() => {
+      try {
+        return parseCronExpression(actualCron).normalized === config.cron;
+      } catch {
+        // JSON 是本次唯一变更源时，允许它覆盖旧 YAML 中不受支持的表达式。
+        // A JSON-only edit may replace an unsupported stale YAML expression.
+        return false;
+      }
+    })() &&
+    actualTimezone === config.timezone
+  ) {
     console.log('Release schedule is already up to date.');
     return;
   }
@@ -208,7 +261,7 @@ const syncWorkflowFromPackage = async () => {
   else item.set('timezone', config.timezone);
 
   const updated = document.toString();
-  await assertUnchanged(packagePath, packageSource);
+  await assertUnchanged(config.packagePath, config.packageSource);
   await assertUnchanged(config.workflowFile, source);
   await writeFile(config.workflowFile, updated, 'utf8');
   console.log('Workflow schedule updated from package.json: ' + config.cron);
@@ -216,8 +269,8 @@ const syncWorkflowFromPackage = async () => {
 
 // YAML -> package.json：只接受当前配置模型支持的数字字段和 *。
 // YAML -> package.json: accept only numeric fields and * supported by the config.
-const syncPackageFromWorkflow = async () => {
-  const config = await getReleaseConfig();
+export const syncPackageFromWorkflow = async (projectRoot = root) => {
+  const config = await getReleaseConfig(projectRoot);
   const { source: workflowSource, item } = await readWorkflowSchedule(
     config.workflowFile,
   );
@@ -227,39 +280,12 @@ const syncPackageFromWorkflow = async () => {
     throw new Error('Workflow schedule cron must be a string.');
   }
 
-  const values = cron.trim().split(/\s+/);
-  const fields = [
-    ['minute', 0, 59],
-    ['hour', 0, 23],
-    ['dayOfMonth', 1, 31],
-    ['month', 1, 12],
-    ['dayOfWeek', 0, 6],
-  ] as const;
-
-  if (values.length !== fields.length) {
-    throw new Error('Unsupported workflow cron expression: ' + cron);
-  }
-
-  const schedule: Record<string, number | null> = {};
-  for (const [index, [name, min, max]] of fields.entries()) {
-    const value = values[index];
-    if (value === '*') {
-      schedule[name] = null;
-      continue;
-    }
-    if (!/^[0-9]+$/.test(value)) {
-      throw new Error('Unsupported workflow cron field ' + name + ': ' + value);
-    }
-    const number = Number(value);
-    if (!Number.isInteger(number) || number < min || number > max) {
-      throw new Error('Invalid workflow cron field ' + name + ': ' + value);
-    }
-    schedule[name] = number;
-  }
-
+  const { schedule } = parseCronExpression(cron);
   validateTimezone(timezone);
 
-  const { source: packageSource, value: pkg } = await readPackage();
+  // 直接修改最初读取的快照，不在写入前重新读取并重置保护基线。
+  // Update the original snapshot; do not replace its concurrency baseline.
+  const pkg = JSON.parse(config.packageSource) as Record<string, unknown>;
   const release =
     typeof pkg.gkdRelease === 'object' &&
     pkg.gkdRelease !== null &&
@@ -271,7 +297,7 @@ const syncPackageFromWorkflow = async () => {
   pkg.gkdRelease = release;
 
   const updated = JSON.stringify(pkg, null, 2) + '\n';
-  if (updated === packageSource) {
+  if (updated === config.packageSource) {
     console.log('package.json release schedule is already up to date.');
     return;
   }
@@ -279,70 +305,194 @@ const syncPackageFromWorkflow = async () => {
   // 两个源文件都可能在读取期间被编辑，写入前再次核对。
   // Recheck both inputs before writing to avoid losing concurrent edits.
   await assertUnchanged(config.workflowFile, workflowSource);
-  await assertUnchanged(packagePath, packageSource);
-  await writeFile(packagePath, updated, 'utf8');
+  await assertUnchanged(config.packagePath, config.packageSource);
+  await writeFile(config.packagePath, updated, 'utf8');
   console.log('package.json schedule updated from workflow: ' + cron);
 };
 
-// 根据本次 Git 变更方向同步；两边都改且不一致时拒绝猜测。
-// Infer the source from this change; never guess when both sides conflict.
-const syncFromChanges = async () => {
-  const config = await getReleaseConfig();
-  const base = Bun.env.RELEASE_DIFF_BASE;
-  const head = Bun.env.RELEASE_DIFF_HEAD;
+type ChangeMode = 'push' | 'pull_request';
+type SyncEnvironment = {
+  RELEASE_DIFF_BASE?: string;
+  RELEASE_DIFF_HEAD?: string;
+  RELEASE_DIFF_MODE?: ChangeMode;
+  GITHUB_EVENT_PATH?: string;
+};
+
+type ChangeSet = {
+  changedFiles: Set<string>;
+  lastChangedIndex: Map<string, number>;
+  initialPush: boolean;
+};
+
+const runGit = (projectRoot: string, args: string[]) =>
+  execFileSync('git', args, {
+    cwd: projectRoot,
+    encoding: 'utf8',
+  }).trim();
+
+const assertCommitExists = (projectRoot: string, sha: string) => {
+  try {
+    execFileSync('git', ['cat-file', '-e', sha + '^{commit}'], {
+      cwd: projectRoot,
+      stdio: 'ignore',
+    });
+  } catch {
+    throw new Error('Required Git commit is unavailable: ' + sha);
+  }
+};
+
+// 按事件类型计算变更范围；不可靠的基准一律失败关闭。
+// Calculate the correct event range and fail closed when its base is unsafe.
+export const getChangedFiles = async (
+  projectRoot: string,
+  workflowPath: string,
+  env: SyncEnvironment,
+): Promise<ChangeSet> => {
+  const base = env.RELEASE_DIFF_BASE;
+  const head = env.RELEASE_DIFF_HEAD;
+  const mode = env.RELEASE_DIFF_MODE ?? 'push';
   if (!base || !head) {
     throw new Error('RELEASE_DIFF_BASE and RELEASE_DIFF_HEAD are required.');
   }
+  assertCommitExists(projectRoot, head);
 
-  const pathspec = ['--', 'package.json', config.workflowPath];
-  const initialPush = /^0+$/.test(base);
-  let baseAvailable = false;
-  if (!initialPush) {
-    try {
-      execFileSync('git', ['cat-file', '-e', base + '^{commit}'], {
-        cwd: root,
-        stdio: 'ignore',
-      });
-      baseAvailable = true;
-    } catch {
-      // Force-pushed branches may no longer contain the previous commit.
+  const pathspec = ['--', 'package.json', workflowPath];
+  const changedFiles = new Set<string>();
+  const lastChangedIndex = new Map<string, number>();
+  const record = (output: string, index: number) => {
+    for (const path of output.split(/\r?\n/).filter(Boolean)) {
+      changedFiles.add(path);
+      lastChangedIndex.set(path, index);
     }
+  };
+
+  if (mode === 'pull_request') {
+    assertCommitExists(projectRoot, base);
+    let mergeBase: string;
+    try {
+      mergeBase = runGit(projectRoot, ['merge-base', base, head]);
+    } catch {
+      throw new Error('Cannot determine PR merge-base; refusing to guess.');
+    }
+    const output = runGit(projectRoot, [
+      'diff',
+      '--name-only',
+      mergeBase,
+      head,
+      ...pathspec,
+    ]);
+    record(output, 0);
+    return { changedFiles, lastChangedIndex, initialPush: false };
   }
 
-  // 基准提交不可用时退回检查当前提交本身，兼容 force-push。
-  // If the previous commit is unavailable, inspect the current commit's diff.
-  const args = initialPush
-    ? [
+  if (mode !== 'push') {
+    throw new Error('Unsupported release diff mode: ' + mode);
+  }
+
+  if (/^0+$/.test(base)) {
+    const eventPath = env.GITHUB_EVENT_PATH;
+    if (!eventPath) {
+      throw new Error('Initial push requires GITHUB_EVENT_PATH commit data.');
+    }
+    const event = JSON.parse(await readFile(eventPath, 'utf8')) as {
+      head?: string;
+      size?: number;
+      commits?: Array<{ id?: string }>;
+    };
+    const commits = event.commits;
+    if (!Array.isArray(commits)) {
+      throw new Error('Initial push event is missing its commits array.');
+    }
+    if (typeof event.size === 'number' && event.size !== commits.length) {
+      throw new Error('Initial push commit list is incomplete; refusing to guess.');
+    }
+    if (event.head && event.head !== head) {
+      throw new Error('Initial push event head does not match RELEASE_DIFF_HEAD.');
+    }
+    if (commits.length && commits.at(-1)?.id !== head) {
+      throw new Error('Initial push commit list does not end at the pushed head.');
+    }
+
+    // 首次推送按事件中的提交顺序记录每个配置文件最后一次变更。
+    // For a new branch, track the last commit that changed each config file.
+    for (const [index, commit] of commits.entries()) {
+      if (!commit.id) {
+        throw new Error('Initial push event contains a commit without an id.');
+      }
+      assertCommitExists(projectRoot, commit.id);
+      const output = runGit(projectRoot, [
         'diff-tree',
         '--root',
         '--no-commit-id',
         '--name-only',
         '-r',
-        head,
+        '-m',
+        commit.id,
         ...pathspec,
-      ]
-    : baseAvailable
-      ? ['diff', '--name-only', base, head, ...pathspec]
-      : ['diff-tree', '--no-commit-id', '--name-only', '-r', head, ...pathspec];
+      ]);
+      record(output, index);
+    }
 
-  const changed = execFileSync('git', args, {
-    cwd: root,
-    encoding: 'utf8',
-  })
-    .split(/\r?\n/)
-    .filter(Boolean);
+    return { changedFiles, lastChangedIndex, initialPush: true };
+  }
 
-  const packageChanged = changed.includes('package.json');
-  const workflowChanged = changed.includes(config.workflowPath);
+  assertCommitExists(projectRoot, base);
+  try {
+    execFileSync('git', ['merge-base', '--is-ancestor', base, head], {
+      cwd: projectRoot,
+      stdio: 'ignore',
+    });
+  } catch {
+    throw new Error(
+      'Push base is not an ancestor of head; force-push or missing history detected. Refusing to guess.',
+    );
+  }
+
+  const output = runGit(projectRoot, [
+    'diff',
+    '--name-only',
+    base,
+    head,
+    ...pathspec,
+  ]);
+  record(output, 0);
+  return { changedFiles, lastChangedIndex, initialPush: false };
+};
+
+// 根据本次 Git 变更方向同步；两边都改且不一致时拒绝猜测。
+// Infer the source from this change; never guess when both sides conflict.
+export const syncFromChanges = async (
+  projectRoot = root,
+  env: SyncEnvironment = Bun.env,
+) => {
+  const config = await getReleaseConfig(projectRoot);
+  const changes = await getChangedFiles(
+    projectRoot,
+    config.workflowPath,
+    env,
+  );
+
+  let packageChanged = changes.changedFiles.has('package.json');
+  let workflowChanged = changes.changedFiles.has(config.workflowPath);
+
+  // 新分支首次推送没有 before；以最后修改配置文件的提交判断编辑方向。
+  // Initial branch pushes infer direction from each file's latest changed commit.
+  if (changes.initialPush && packageChanged && workflowChanged) {
+    const packageIndex = changes.lastChangedIndex.get('package.json') ?? -1;
+    const workflowIndex =
+      changes.lastChangedIndex.get(config.workflowPath) ?? -1;
+    if (packageIndex > workflowIndex) workflowChanged = false;
+    else if (workflowIndex > packageIndex) packageChanged = false;
+  }
 
   if (packageChanged && workflowChanged) {
-    await checkSchedule(true);
+    await checkSchedule(projectRoot, true);
   } else if (workflowChanged) {
-    await syncPackageFromWorkflow();
+    await syncPackageFromWorkflow(projectRoot);
   } else if (packageChanged) {
-    await syncWorkflowFromPackage();
+    await syncWorkflowFromPackage(projectRoot);
   } else {
-    await checkSchedule();
+    await checkSchedule(projectRoot);
   }
 };
 
