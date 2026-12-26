@@ -500,7 +500,12 @@ export const getChangedFiles = async (
 // Infer the source from this change; never guess when both sides conflict.
 export const syncFromChanges = async (
   projectRoot = root,
-  env: SyncEnvironment = Bun.env,
+  env: SyncEnvironment = {
+    RELEASE_DIFF_BASE: Bun.env.RELEASE_DIFF_BASE,
+    RELEASE_DIFF_HEAD: Bun.env.RELEASE_DIFF_HEAD,
+    RELEASE_DIFF_MODE: Bun.env.RELEASE_DIFF_MODE,
+    GITHUB_EVENT_PATH: Bun.env.GITHUB_EVENT_PATH,
+  },
 ) => {
   const config = await getReleaseConfig(projectRoot);
   const changes = await getChangedFiles(
