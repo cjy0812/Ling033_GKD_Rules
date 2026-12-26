@@ -14,14 +14,14 @@
 
 ### GitHub Actions
 
-- [x] `check_fix_push.yml` 改为只读检查：移除自动同步、自动格式修复、自动提交和 Push；权限收紧为 `contents: read`。
+- [x] `check_fix_push.yml` 保留原有自动格式化、Lint 修复、自动 Commit 和 Push；仅移除 Release Schedule 同步，权限恢复为 `contents: write`。
 - [x] PR Workflow 移除临时同步、README 刷新及 stash 清理，直接检查 PR 提交树中的配置一致性。
-- [x] 两个检查 Workflow 都通过 `bun run check` 中的 Release Schedule 检查验证最终提交内容。
-- [ ] 不改动 `build_release.yml` 的 Schedule 或发布步骤。
+- [x] Push Workflow 与 PR Workflow 均通过 `bun run check` 中的 Release Schedule 只读检查验证提交内容；PR Workflow 仍保持只读。
+- [x] 不改动 `build_release.yml` 的 Schedule 或发布步骤。
 
 ### 测试、Skill 与文档
 
-- [x] 为暂存区同步增加回归测试：JSON-only、YAML-only、两边一致、两边冲突、无关字段、无关文件、目标文件有未暂存修改，以及 CRLF 工作区行尾。
+- [x] 将暂存区同步回归测试集中放在 `tests/releaseTime.test.ts`：覆盖 JSON-only、YAML-only、两边一致、两边冲突、无关字段、无关文件、目标文件有未暂存修改，以及 CRLF 工作区行尾。
 - [x] 更新项目 Skill，记录 Hook 的职责、暂存区边界、冲突策略和 CI 只读职责。
 - [ ] 更新本计划中的实施与验证状态；不把未运行的本地测试或 CI 标记为完成。
 
@@ -32,6 +32,26 @@
 - [x] 检查最终 diff，确认本轮仅改动计划、Skill、Hook 脚本/测试、package.json 与两个检查 Workflow；未改发布 Workflow 的发布步骤。
 - [x] Push / PR Workflow 均通过：<https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/51925719084>、<https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/51925725610>，验证代码 SHA：`850f2fc7d58bbef6e63a10ede2a2ac5b6739ae12`。
 - [ ] PR #33 保持 Open，不合并，不改写历史。
+
+---
+
+## 本次 Review 回归修复（2026-12-26）
+
+### CI 职责恢复
+
+- [x] 使用独立 Revert Commit 撤销回归来源 `18fb766`，不改写既有历史。
+- [x] 恢复原有自动格式化、Lint 修复、自动 Commit 和 Push。
+- [x] 从 Push Workflow 移除 Release Schedule 同步；同步职责仅由本地 pre-commit Hook 承担。
+- [x] PR Workflow 继续只读检查，不提交或推送。
+
+### 测试目录
+
+- [x] 将 `scripts/releaseTime.test.ts` 移至 `tests/releaseTime.test.ts`，并更新脚本导入路径。
+
+### 本轮验证
+
+- [ ] 对修复后的最终 Commit 重新运行 Push / PR Workflow，并记录对应 SHA 与运行结果。
+- [ ] 检查自动修复 Workflow 是否仅在产生改动时提交并推送；不得把未触发的 Push 步骤标记为成功。
 
 ---
 
@@ -98,7 +118,7 @@
 - [x] **A3（实现）**：使用 `queue: max`；任务从远端最新 HEAD 开始，检查/推送期间若分支前进则重新同步并验证，最多重试五次；只允许普通 fast-forward push。
 - [ ] **A3（实测）**：尚未执行至少三次快速连续 push 的真实远端压力演练。
 - [x] **A4**：从同一份 package.json 原始快照读取配置，并以该快照作为写入前校验基线。
-- [x] **A7**：新增 `scripts/releaseTime.test.ts`，17 项回归测试、30 次断言全部通过。
+- [x] **A7**：新增 `tests/releaseTime.test.ts`，17 项回归测试、30 次断言全部通过。
 
 ### P2：边界行为与文档生成
 
