@@ -326,7 +326,7 @@ const readGitFile = (projectRoot: string, revisionPath: string) => {
   }
 };
 
-const assertWorktreeMatchesIndex = async (
+const assertWorktreeMatchesIndex = (
   projectRoot: string,
   path: string,
   indexSource: string | null,
@@ -334,13 +334,20 @@ const assertWorktreeMatchesIndex = async (
   if (indexSource === null) {
     throw new Error('Cannot synchronize a missing staged target file: ' + path);
   }
-  const worktreeSource = await readFile(resolve(projectRoot, path), 'utf8');
-  if (worktreeSource !== indexSource) {
-    throw new Error(
-      'Target file has unstaged edits; stage or resolve them before ' +
-        'schedule synchronization: ' +
-        path,
-    );
+  try {
+    execFileSync('git', ['diff', '--quiet', '--', path], {
+      cwd: projectRoot,
+      stdio: 'ignore',
+    });
+  } catch (error) {
+    if ((error as { status?: number }).status === 1) {
+      throw new Error(
+        'Target file has unstaged edits; stage or resolve them before ' +
+          'schedule synchronization: ' +
+          path,
+      );
+    }
+    throw error;
   }
 };
 
