@@ -392,6 +392,31 @@ export const syncStagedChanges = async (projectRoot = root) => {
     throw new Error('package.json is missing from the Git index.');
   }
 
+  // 先从暂存区读取目标路径；无关文件提交时不执行完整配置校验。
+  // Resolve the staged target path before validating schedule values.
+  const stagedPackage = JSON.parse(indexPackageSource) as {
+    gkdRelease?: ReleaseInput;
+  };
+  const configuredPath = stagedPackage.gkdRelease?.workflowPath;
+  const workflowPath =
+    typeof configuredPath === 'string'
+      ? configuredPath
+      : '.github/workflows/build_release.yml';
+  const stagedConfigPaths = runGit(projectRoot, [
+    'diff',
+    '--cached',
+    '--name-only',
+    '--',
+    'package.json',
+    workflowPath,
+  ])
+    .split(/\\r?\\n/)
+    .filter(Boolean);
+  if (stagedConfigPaths.length === 0) {
+    console.log('No staged release config files; skipping synchronization.');
+    return;
+  }
+
   const currentConfig = getReleaseConfigFromSource(
     projectRoot,
     indexPackageSource,
@@ -407,22 +432,6 @@ export const syncStagedChanges = async (projectRoot = root) => {
     throw new Error(
       'Changing gkdRelease.workflowPath requires a separate manual migration.',
     );
-  }
-
-  const workflowPath = currentConfig.workflowPath;
-  const stagedConfigPaths = runGit(projectRoot, [
-    'diff',
-    '--cached',
-    '--name-only',
-    '--',
-    'package.json',
-    workflowPath,
-  ])
-    .split(/\r?\n/)
-    .filter(Boolean);
-  if (stagedConfigPaths.length === 0) {
-    console.log('No staged release config files; skipping synchronization.');
-    return;
   }
 
   const headWorkflowSource = readGitFile(
