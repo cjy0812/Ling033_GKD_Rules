@@ -431,7 +431,9 @@ export const getChangedFiles = async (
       );
     }
     if (commits.length && !commits.some((commit) => commit.id === eventAfter)) {
-      throw new Error('Initial push commit list does not contain its after SHA.');
+      throw new Error(
+        'Initial push commit list does not contain its after SHA.',
+      );
     }
 
     // Webhook 不保证 commits 数组顺序，后续用 Git 祖先关系确定先后。
