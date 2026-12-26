@@ -1,36 +1,60 @@
 ---
 name: github-actions-release-schedule
-description: Maintain GitHub Actions workflows that synchronize configuration across package manifests and YAML schedules. Use when editing CI automation, workflow schedules, bidirectional config sync, GitHub Actions permissions, or push-triggered auto-fix workflows.
+description: Maintain the release schedule shared by package.json and the GitHub Actions release workflow. Use when changing gkdRelease, workflow on.schedule, the pre-commit synchronizer, or read-only CI validation.
 ---
 
-# GitHub Actions Release Schedule
+# Release Schedule Synchronization
 
-## Workflow for changes
+## Source files
 
-1. Inspect the current PR head, changed files, workflow runs, permissions, and existing automation before editing.
-2. Determine the source of a configuration change from the Git diff, not from whichever file happens to look newer.
-3. If only the package configuration changed, generate the workflow schedule from it.
-4. If only the workflow schedule changed, parse it back into the package configuration.
-5. If both sides changed, accept only identical effective values; otherwise fail without overwriting either side.
-6. Validate the synchronized workspace before committing generated changes.
-7. For PR checks, synchronize only in the ephemeral runner workspace and never push.
-8. For push automation, grant write permission only to the job that needs it, serialize writes per branch, and verify before pushing.
-9. Preserve unrelated YAML content. Re-read the source before writing and abort if it changed during synchronization.
-10. Inspect the resulting commit and the actual check runs for that exact SHA. Do not infer success from an earlier run.
+- `package.json#gkdRelease.schedule` and `package.json#gkdRelease.timezone`
+- The configured release workflow's `on.schedule[0].cron` and `timezone`
+- Default workflow: `.github/workflows/build_release.yml`
 
-## Security and reliability principles
+Both files remain editable. The local Git Hook keeps their effective values aligned before a commit.
 
-- Prefer least-privilege workflow permissions. Read-only PR validation should use `contents: read`; write access belongs only in the automation that commits generated files.
-- Avoid concurrent jobs pushing to the same branch.
-- Remember that a push made with `GITHUB_TOKEN` does not trigger another ordinary push workflow. Run the relevant checks before pushing generated changes.
-- Keep existing release behavior untouched when the task is only about schedule configuration.
-- Use immutable action SHAs when the repository's dependency-update policy supports them; do not broaden a focused fix into unrelated action-version churn.
-- Validate YAML syntax, Git diff behavior, and failure paths, not just the happy path.
+## Local Git Hook
 
-## Upstream references
+The repository uses the existing `simple-git-hooks`; do not add another hook manager.
 
-- GitHub's `GitHub Actions Expert` agent in `github/awesome-copilot` (least privilege, concurrency, action supply-chain security): https://github.com/github/awesome-copilot/blob/72b50b3a8e3730d0d4f715cb8202740894414f74/agents/github-actions-expert.agent.md
+The `pre-commit` command runs:
+
+1. `bun ./scripts/releaseTime.ts --sync-staged`
+2. Existing staged lint auto-fix.
+3. Existing staged formatter.
+
+The synchronizer compares `HEAD` with the Git index, not the working tree:
+
+- JSON schedule/timezone changed, workflow values unchanged: update the workflow from staged JSON.
+- Workflow Cron/timezone changed, JSON values unchanged: update staged JSON from the workflow.
+- Both changed: accept only matching effective Cron and timezone values; otherwise fail without overwriting either side.
+- Neither changed: skip synchronization. Changes to unrelated package fields or unrelated files must not trigger a rewrite.
+- Compare normalized Cron values so whitespace and leading-zero differences do not create false conflicts.
+- Before writing a target, require its working-tree content to equal its staged content. If the target has unstaged edits, stop and ask the developer to stage or resolve them first.
+- After writing, stage only the generated counterpart file. Never use `git add -A` in this hook.
+
+Changing `gkdRelease.workflowPath` is a separate manual migration; the hook refuses to guess which workflow should be moved.
+
+## Read-only checks
+
+- `bun ./scripts/releaseTime.ts --check` validates JSON/YAML consistency without writing.
+- `bun run check` includes the read-only schedule check and regression tests.
+- `check_fix_push.yml` and `pull_request_check.yml` only install dependencies and run checks, format validation, and lint. They must not synchronize, auto-fix, commit, or push.
+- CI checks the actual submitted tree. Do not temporarily synchronize one side and then stash the result.
+
+Hooks are a local convenience and can be bypassed. CI remains the final consistency gate.
+
+## Safety and maintenance
+
+- Keep the release workflow's actual release/build/publish steps unchanged when modifying schedule synchronization.
+- Reject invalid Cron expressions and invalid IANA timezones.
+- Preserve unrelated YAML content when updating the schedule.
+- Do not treat a successful Hook invocation as proof that CI passed; inspect runs for the exact commit SHA.
+- Keep the implementation dependency-free and reuse the existing `yaml` package.
+
+## Upstream guidance
+
+- `git-hooks-automation` skill: https://github.com/sickn33/agentic-awesome-skills/tree/main/skills/git-hooks-automation
 - GitHub Actions documentation: https://docs.github.com/en/actions
-- Skill authoring reference: https://github.com/anthropics/skills/blob/main/skills/skill-creator/SKILL.md
 
-This project note is a concise, task-specific summary; it does not copy or replace the upstream materials.
+This project skill records the repository-specific rules; consult upstream guidance for general Git Hook patterns.
