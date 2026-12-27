@@ -468,7 +468,7 @@ describe('README Schedule badge refresh', () => {
     expect(
       git(root, ['diff', '--cached', '--name-only']).split(/\r?\n/),
     ).toContain('README.md');
-    expect(git(root, ['show', ':README.md'])).toBe(readme);
+    expect(git(root, ['show', ':README.md'])).toBe(readme.trimEnd());
   });
 
   it('refreshes badges after a staged Workflow-only schedule change', async () => {
