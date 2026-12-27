@@ -55,7 +55,8 @@
 ### 审查范围
 
 - [x] 本轮不改生产同步逻辑，不增加测试框架或其他第三方依赖；`yaml` 已作为直接开发依赖并锁定。
-- [ ] 等待自动修复后最终 PR Workflow 检查通过，再将 A2/A3 对应 Review Thread 标记 Resolved。
+- [x] PR Workflow run [52037411728](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52037411728) 在 `ffa393a` 上通过：TypeScript、订阅检查、24 项回归测试、格式、Lint 和工作区检查全部成功。
+- [x] 修复并解决 A2（依赖文档一致性）与 A3（反向未暂存保护）两个对应 Review Thread；T1/T2/T3 测试建议也已补齐。
 
 ---
 
