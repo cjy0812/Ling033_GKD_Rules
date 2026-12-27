@@ -31,13 +31,19 @@ export const renderReleaseBadges = (
 
   const withReleaseTime = replaceBadge(
     source,
-    /^(\[!\[发布时间\]\(https:\/\/img\.shields\.io\/badge\/发布时间-)[^)]*(-red\)\]\(package\.json#gkdRelease\/schedule\))$/m,
+    new RegExp(
+      String.raw\`^(\\[!\\[发布时间\\]\\(https://img\\.shields\\.io/badge/发布时间-)([^)]*)(-red\\)\\]\\(package\\.json#gkdRelease/schedule\\))$\`,
+      'm',
+    ),
     encodeBadgeValue(formatReleaseTime(releaseConfig)),
     'release time',
   );
   return replaceBadge(
     withReleaseTime,
-    /^(\[!\[时区\]\(https:\/\/img\.shields\.io\/badge\/时区-)[^)]*(-yellow\)\]\(package\.json#gkdRelease\/timezone\))$/m,
+    new RegExp(
+      String.raw\`^(\\[!\\[时区\\]\\(https://img\\.shields\\.io/badge/时区-)([^)]*)(-yellow\\)\\]\\(package\\.json#gkdRelease/timezone\\))$\`,
+      'm',
+    ),
     encodeBadgeValue(releaseConfig.timezone ?? 'UTC'),
     'timezone',
   );

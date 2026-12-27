@@ -465,7 +465,9 @@ describe('README Schedule badge refresh', () => {
     const readme = await readFile(join(root, 'README.md'), 'utf8');
     expect(readme).toContain('发布时间-05%3A00-red');
     expect(readme).toContain('时区-Asia%2FShanghai-yellow');
-    expect(git(root, ['diff', '--cached', '--name-only']).split(/\\r?\\n/)).toContain('README.md');
+    expect(
+      git(root, ['diff', '--cached', '--name-only']).split(/\r?\n/),
+    ).toContain('README.md');
     expect(git(root, ['show', ':README.md'])).toBe(readme);
   });
 
@@ -479,8 +481,10 @@ describe('README Schedule badge refresh', () => {
     const readme = await readFile(join(root, 'README.md'), 'utf8');
     expect(readme).toContain('发布时间-06%3A00-red');
     expect(readme).toContain('时区-UTC-yellow');
-    expect(JSON.parse(git(root, ['show', ':package.json'])).gkdRelease.schedule.hour).toBe(6);
-    expect(git(root, ['diff', '--cached', '--name-only']).split(/\\r?\\n/)).toContain('README.md');
+    expect(
+      JSON.parse(git(root, ['show', ':package.json'])).gkdRelease.schedule.hour,
+    ).toBe(6);
+    expect(git(root, ['diff', '--cached', '--name-only']).split(/\r?\n/)).toContain('README.md');
   });
 
   it('does not touch README for unrelated staged package fields', async () => {
@@ -488,7 +492,7 @@ describe('README Schedule badge refresh', () => {
     const packagePath = join(root, 'package.json');
     const pkg = JSON.parse(await readFile(packagePath, 'utf8'));
     pkg.description = 'unrelated';
-    await writeFile(packagePath, JSON.stringify(pkg, null, 2) + '\\n');
+    await writeFile(packagePath, JSON.stringify(pkg, null, 2) + '\n');
     git(root, ['add', '--', 'package.json']);
     const readmeBefore = await readFile(join(root, 'README.md'), 'utf8');
 
@@ -503,10 +507,15 @@ describe('README Schedule badge refresh', () => {
     await setPackageHour(root, 5);
     git(root, ['add', '--', 'package.json']);
     const readmePath = join(root, 'README.md');
-    await writeFile(readmePath, (await readFile(readmePath, 'utf8')) + '\\nmanual edit\\n');
+    await writeFile(
+      readmePath,
+      (await readFile(readmePath, 'utf8')) + '\nmanual edit\n',
+    );
     const readmeBefore = await readFile(readmePath, 'utf8');
 
-    await expect(syncStagedChangesAndRefresh(root)).rejects.toThrow('unstaged edits');
+    await expect(syncStagedChangesAndRefresh(root)).rejects.toThrow(
+      'unstaged edits',
+    );
 
     expect(await readFile(readmePath, 'utf8')).toBe(readmeBefore);
     expect(git(root, ['diff', '--', 'README.md'])).not.toBe('');
@@ -519,7 +528,7 @@ describe('README Schedule badge refresh', () => {
       '[![时区](https://img.shields.io/badge/时区-Asia%2FShanghai-yellow)](package.json#gkdRelease/timezone)',
       'unrelated content',
       '',
-    ].join('\\n');
+    ].join('\n');
     const config = {
       minute: 30,
       hour: 7,
