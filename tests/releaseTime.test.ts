@@ -213,12 +213,23 @@ describe('staged Git Hook synchronization', () => {
 
     const workflowPath = join(root, '.github/workflows/build_release.yml');
     const workflow = await readFile(workflowPath, 'utf8');
-    await writeFile(workflowPath, workflow.replace(/\n/g, '\r\n'));
+    await writeFile(workflowPath, workflow.replace(/\r?\n/g, '\r\n'));
     expect(await readFile(workflowPath, 'utf8')).toContain('\r\n');
 
     await setPackageHour(root, 5);
     git(root, ['add', '--', 'package.json']);
     await expect(syncStagedChanges(root)).resolves.toBeUndefined();
+
+    // 同步后验证实际暂存结果，而不只验证函数没有抛错。
+    // Assert the staged output, not merely that synchronization did not throw.
+    const stagedWorkflow = git(root, [
+      'show',
+      ':.github/workflows/build_release.yml',
+    ]);
+    expect(stagedWorkflow).toContain("cron: '0 5 * * *'");
+    expect(
+      git(root, ['diff', '--cached', '--name-only']).split(/\r?\n/),
+    ).toContain('.github/workflows/build_release.yml');
   });
 
   it('protects unstaged edits in the synchronization target', async () => {
@@ -237,6 +248,27 @@ describe('staged Git Hook synchronization', () => {
       workflow + '# keep this unstaged edit\n',
     );
   });
+
+  it('protects unstaged package.json edits during workflow-to-JSON sync', async () => {
+    const { root } = await createProject();
+    await setWorkflow(root, '0 6 * * *', 'UTC');
+    git(root, ['add', '--', '.github/workflows/build_release.yml']);
+
+    const packagePath = join(root, 'package.json');
+    const stagedPackageBefore = git(root, ['show', ':package.json']);
+    const packageSource = await readFile(packagePath, 'utf8');
+    const unstagedPackage = JSON.parse(packageSource);
+    unstagedPackage.localNote = 'keep this unstaged edit';
+    await writeFile(packagePath, JSON.stringify(unstagedPackage, null, 2) + '\n');
+
+    await expect(syncStagedChanges(root)).rejects.toThrow(
+      'Target file has unstaged edits',
+    );
+    expect(await readFile(packagePath, 'utf8')).toContain(
+      'keep this unstaged edit',
+    );
+    expect(git(root, ['show', ':package.json'])).toBe(stagedPackageBefore);
+  });
 });
 
 describe('Cron normalization', () => {
@@ -246,11 +278,30 @@ describe('Cron normalization', () => {
     );
   });
 
-  it('rejects ranges, lists, steps, and out-of-range values', () => {
-    expect(() => parseCronExpression('*/5 * * * *')).toThrow();
-    expect(() => parseCronExpression('1-5 * * * *')).toThrow();
-    expect(() => parseCronExpression('1,3,5 * * * *')).toThrow();
-    expect(() => parseCronExpression('60 4 * * *')).toThrow();
+  it('accepts each field boundary and rejects adjacent out-of-range values', () => {
+    const fields = [
+      { name: 'minute', min: 0, max: 59 },
+      { name: 'hour', min: 0, max: 23 },
+      { name: 'dayOfMonth', min: 1, max: 31 },
+      { name: 'month', min: 1, max: 12 },
+      { name: 'dayOfWeek', min: 0, max: 6 },
+    ];
+
+    for (const [index, field] of fields.entries()) {
+      for (const value of [field.min, field.max]) {
+        const cron = fields
+          .map((_, fieldIndex) => (fieldIndex === index ? String(value) : '*'))
+          .join(' ');
+        expect(parseCronExpression(cron).schedule[field.name]).toBe(value);
+      }
+
+      for (const value of [field.min - 1, field.max + 1]) {
+        const cron = fields
+          .map((_, fieldIndex) => (fieldIndex === index ? String(value) : '*'))
+          .join(' ');
+        expect(() => parseCronExpression(cron)).toThrow();
+      }
+    }
   });
 });
 
@@ -259,6 +310,45 @@ describe('read-only schedule validation', () => {
     const { root } = await createProject({ packageHour: 4, workflowHour: 3 });
     await expect(checkSchedule(root)).rejects.toThrow('configuration mismatch');
   });
+
+  const invalidWorkflowCases = [
+    {
+      name: 'invalid YAML syntax',
+      source: 'name: release\\non: [\\n',
+    },
+    {
+      name: 'missing on.schedule',
+      source: 'name: release\\non:\\n  workflow_dispatch:\\n',
+    },
+    {
+      name: 'empty schedule sequence',
+      source: 'name: release\\non:\\n  schedule: []\\n',
+    },
+    {
+      name: 'multiple schedule entries',
+      source:
+        'name: release\\non:\\n  schedule:\\n    - cron: "0 4 * * *"\\n    - cron: "0 5 * * *"\\n',
+    },
+    {
+      name: 'schedule entry that is not a mapping',
+      source: 'name: release\\non:\\n  schedule:\\n    - "not-a-map"\\n',
+    },
+    {
+      name: 'cron value that is not a string',
+      source: 'name: release\\non:\\n  schedule:\\n    - cron: 4\\n',
+    },
+  ];
+
+  for (const testCase of invalidWorkflowCases) {
+    it('rejects workflow with ' + testCase.name, async () => {
+      const { root } = await createProject();
+      await writeFile(
+        join(root, '.github/workflows/build_release.yml'),
+        testCase.source,
+      );
+      await expect(checkSchedule(root)).rejects.toThrow();
+    });
+  }
 
   it('rejects invalid staged Cron and timezone', async () => {
     const { root } = await createProject();

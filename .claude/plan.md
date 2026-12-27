@@ -4,7 +4,7 @@
 
 ### Git Hook 与暂存区行为
 
-- [x] 保留现有 `simple-git-hooks`，不新增 Hook 管理器或依赖。
+- [x] 保留现有 `simple-git-hooks`，不新增 Hook 管理器；YAML 解析使用已声明并锁定的直接开发依赖 `yaml`。
 - [x] `pre-commit` 比较 `HEAD` 与暂存区中的 `package.json#gkdRelease.schedule/timezone` 和目标 Workflow 的 `on.schedule`。
 - [x] 只有目标配置值实际变化才同步；修改 package.json 其他字段、README 或其他 YAML/JSON 文件时跳过。
 - [x] 仅 JSON 配置变化时，从暂存区 JSON 更新 Workflow；仅 Workflow schedule 变化时，更新暂存区 package.json。
@@ -33,6 +33,26 @@
 - [x] 检查最终 diff，确认本轮仅改动计划、Skill、Hook 脚本/测试、package.json 与两个检查 Workflow；未改发布 Workflow 的发布步骤。
 - [x] Push / PR Workflow 均通过：<https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/51925719084>、<https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/51925725610>，验证代码 SHA：`850f2fc7d58bbef6e63a10ede2a2ac5b6739ae12`。
 - [ ] PR #33 保持 Open，不合并，不改写历史。
+
+---
+
+## 最新 Review 补强（2026-12-27）
+
+### 依赖声明与文档一致性
+- [x] 保留 `yaml` 直接 `devDependency`：实现直接导入 YAML 解析器，不能依赖传递依赖碰巧存在。
+- [x] 核对 `bun.lock`：根 workspace 已声明 `yaml: ^2.9.1`，packages 区已锁定 `yaml@2.9.1`；本轮不需要改锁文件。
+- [x] 修正文档：明确 `yaml` 是唯一用于本功能的直接解析依赖；不新增其他包或 Hook 管理器。
+
+### 测试补强
+- [x] YAML → JSON 方向增加未暂存 `package.json` 保护测试，并验证 index 与工作区内容均未被覆盖。
+- [x] CRLF 测试增加同步后 Cron 值和暂存文件断言；统一行尾转换，避免重复插入回车符。
+- [x] 通过 `checkSchedule` 覆盖非法 YAML、缺少 schedule、空 schedule、多 schedule 项、非 Map 项及非字符串 Cron。
+- [x] 用表驱动用例覆盖 Cron 五字段的最小值、最大值及相邻越界值。
+- [ ] 等待本轮最终 SHA 的本地/CI 检查结果后填写测试数量与运行链接；不将旧 SHA 的 CI 作为本轮证据。
+
+### 审查范围
+- [x] 本轮不改生产同步逻辑，不增加测试框架或第三方依赖。
+- [ ] 仅在上述问题对应的 Review Thread 修复并通过验证后标记 Resolved。
 
 ---
 
@@ -149,6 +169,6 @@
 
 - 不新增独立 Workflow。
 - 不改变 `build_release.yml` 的发布步骤。
-- 不增加第三方依赖。
+- 不新增除已声明的 `yaml` 直接开发依赖外的第三方依赖；`yaml@2.9.1` 已锁定在 `bun.lock`。
 - 不改写既有 PR 历史；新增 Commit 采用正常追加方式。
 - 不合并 PR；CI 结果与代码交付分开报告。

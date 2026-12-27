@@ -54,7 +54,7 @@ Hooks are a local convenience and can be bypassed. CI remains the final consiste
 - Reject invalid Cron expressions and invalid IANA timezones.
 - Preserve unrelated YAML content when updating the schedule.
 - Do not treat a successful Hook invocation as proof that CI passed; inspect runs for the exact commit SHA.
-- Keep the implementation dependency-free and reuse the existing `yaml` package.
+- Keep the dependency set minimal. `yaml` is a direct `devDependency` because `releaseTime.ts` imports it directly; do not rely on a transitive dependency or add another YAML parser.
 
 ## Upstream guidance
 
