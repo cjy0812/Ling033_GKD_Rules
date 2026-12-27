@@ -187,14 +187,14 @@
 - [x] 非法 YAML 用例通过 `parseDocument().errors` 确认输入本身语法无效。
 - [x] 缺少/空/多项 schedule、非 Mapping 项、非字符串 Cron 分别断言预期错误。
 - [x] 由 Push Workflow 执行的 `bun run check`、格式与 Lint 检查通过；自动格式化提交已推送。
-- [ ] 等待 PR Workflow 在自动格式化后的最新提交上完成检查。
+- [ ] 等待 PR Workflow 在本次维护提交上完成最终检查；自动格式化提交触发的运行需先完成工作流审批。
 
 ### P2：文档与生成产物
 
 - [x] `Template.md` 改为描述本地 `pre-commit` Hook 根据暂存区变更方向双向同步。
 - [x] 明确 GitHub 网页编辑不会触发本地 Hook，CI 只执行只读一致性检查。
 - [x] 同步更新 `README.md` 对应说明。
-- [ ] 验证 README 对应内容与 Template 渲染结果一致。
+- [x] 核对 `Template.md` 与 `README.md` 的发布时间说明，替换后的段落逐字一致。
 
 ### 范围边界
 
