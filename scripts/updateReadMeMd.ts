@@ -9,6 +9,40 @@ const root = import.meta.dir + '/..';
 export const encodeBadgeValue = (value: string) =>
   encodeURIComponent(value).replaceAll('-', '--');
 
+// 仅替换根 README 的两个 Schedule 徽章，保留其他生成内容。
+// Update only the two Schedule badges and preserve the rest of README.
+export const renderReleaseBadges = (
+  source: string,
+  releaseConfig: Awaited<ReturnType<typeof getReleaseConfig>>,
+) => {
+  const replaceBadge = (
+    content: string,
+    pattern: RegExp,
+    value: string,
+    name: string,
+  ) => {
+    if (!pattern.test(content)) {
+      throw new Error('README is missing the ' + name + ' Schedule badge.');
+    }
+    return content.replace(pattern, (_match, prefix, suffix) =>
+      prefix + value + suffix,
+    );
+  };
+
+  const withReleaseTime = replaceBadge(
+    source,
+    /^(\\[!\\[发布时间\\]\\(https:\\/\\/img\\.shields\\.io\\/badge\\/发布时间-)[^)]*(-red\\)\\]\\(package\\.json#gkdRelease\\/schedule\\))$/m,
+    encodeBadgeValue(formatReleaseTime(releaseConfig)),
+    'release time',
+  );
+  return replaceBadge(
+    withReleaseTime,
+    /^(\\[!\\[时区\\]\\(https:\\/\\/img\\.shields\\.io\\/badge\\/时区-)[^)]*(-yellow\\)\\]\\(package\\.json#gkdRelease\\/timezone\\))$/m,
+    encodeBadgeValue(releaseConfig.timezone ?? 'UTC'),
+    'timezone',
+  );
+};
+
 // 从构建产物 README 中提取统计数据和版本号。
 // Read generated statistics and version from the build artifact README.
 const parseReadMeMd = async () => {

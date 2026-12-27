@@ -19,7 +19,7 @@ The repository uses the existing `simple-git-hooks`; do not add another hook man
 
 The `pre-commit` command runs:
 
-1. `bun ./scripts/releaseTime.ts --sync-staged`
+1. `bun ./scripts/releaseTime.ts --sync-staged` (also refreshes README Schedule badges when the effective schedule changes)
 2. Existing staged lint auto-fix.
 3. Existing staged formatter.
 
@@ -28,11 +28,11 @@ The synchronizer compares `HEAD` with the Git index, not the working tree:
 - JSON schedule/timezone changed, workflow values unchanged: update the workflow from staged JSON.
 - Workflow Cron/timezone changed, JSON values unchanged: update staged JSON from the workflow.
 - Both changed: accept only matching effective Cron and timezone values; otherwise fail without overwriting either side.
-- Neither changed: skip synchronization. Changes to unrelated package fields or unrelated files must not trigger a rewrite.
+- Neither changed: skip synchronization. Changes to unrelated package fields or unrelated files must not trigger a rewrite.\n- When the effective schedule changes, refresh only the release-time and timezone badges in the root `README.md`; do not run the full README generator because it reads `dist/README.md`.\n- Read the package configuration from the Git index after synchronization, not from a possibly modified worktree file. If the badges need changing but README has unstaged edits, fail closed; stage only the generated README update.
 - Compare normalized Cron values so whitespace and leading-zero differences do not create false conflicts.
 - Before writing a target, use `git diff --quiet -- <path>` to detect unstaged edits. This lets Git honor `core.autocrlf` and `.gitattributes`; do not compare raw worktree bytes with index blobs. If the target has unstaged edits, stop and ask the developer to stage or resolve them first.
 - After writing, stage only the generated counterpart file. Never use `git add -A` in this hook.
-- Regression tests include a CRLF worktree fixture to guard Windows checkout behavior.
+- Regression tests include a CRLF worktree fixture to guard Windows checkout behavior, plus JSON-only/Workflow-only badge refresh and unstaged README protection.
 
 Changing `gkdRelease.workflowPath` is a separate manual migration; the hook refuses to guess which workflow should be moved.
 

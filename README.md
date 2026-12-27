@@ -177,7 +177,7 @@ GitHub Actions 的写入权限由各工作流单独声明，无需默认开放�
 
 我们使用其中的 `build_release.yml` 构建并发布。
 
-**修改定时发布时间：**推荐编辑 `package.json` 中的 `gkdRelease.schedule` 与 `gkdRelease.timezone`。手动运行 `bun run release:sync` 可将 JSON 配置同步到 `.github/workflows/build_release.yml`；正常提交时，已安装的本地 `pre-commit` Hook 会根据暂存区的变更方向自动双向同步：只修改 JSON 时更新 Workflow，只修改 Workflow 时更新 JSON。两边同时修改时，只有 Cron 与 timezone 一致才允许提交。直接通过 GitHub 网页编辑不会触发本地 Hook；CI 只执行只读一致性检查，不会反向同步，因此网页端修改 Workflow 后若未同步 `package.json`，检查会失败。README 顶部的发布时间徽章从 `package.json` 读取。
+**修改定时发布时间：**推荐编辑 `package.json` 中的 `gkdRelease.schedule` 与 `gkdRelease.timezone`。手动运行 `bun run release:sync` 可将 JSON 配置同步到 `.github/workflows/build_release.yml`；正常提交时，已安装的本地 `pre-commit` Hook 会根据暂存区的变更方向自动双向同步：只修改 JSON 时更新 Workflow，只修改 Workflow 时更新 JSON。两边同时修改时，只有 Cron 与 timezone 一致才允许提交。直接通过 GitHub 网页编辑不会触发本地 Hook；CI 只执行只读一致性检查，不会反向同步，因此网页端修改 Workflow 后若未同步 `package.json`，检查会失败。README 顶部的发布时间徽章从 `package.json` 读取。\n\n**Cron 支持范围：**当前只支持五字段格式 `minute hour day-of-month month day-of-week`，每个字段只能是单个十进制整数或 `*`。数字范围依次为 `0–59`、`0–23`、`1–31`、`1–12`、`0–6`。例如 `0 4 * * *` 受支持；范围 `1-5`、列表 `1,3,5`、步长 `*/5` 均不支持。原因是 `package.json#gkdRelease.schedule` 只能用单个数字或 `null` 表示 `*`，无法表达组合字段。若要扩展 Cron 语法，必须先扩展 JSON 配置模型，再同步扩展解析校验及 JSON 与 Workflow 的双向转换逻辑，不能只在 Workflow 中使用复杂表达式。
 
 例如北京时间每天 04:00，对应配置为：
 

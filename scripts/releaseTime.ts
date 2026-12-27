@@ -422,7 +422,7 @@ export const syncStagedChanges = async (projectRoot = root) => {
     .filter(Boolean);
   if (stagedConfigPaths.length === 0) {
     console.log('No staged release config files; skipping synchronization.');
-    return;
+    return false;
   }
 
   const currentConfig = getReleaseConfigFromSource(
@@ -474,7 +474,7 @@ export const syncStagedChanges = async (projectRoot = root) => {
 
   if (!packageChanged && !workflowChanged) {
     console.log('No staged schedule changes; skipping synchronization.');
-    return;
+    return false;
   }
 
   if (packageChanged && workflowChanged) {
@@ -492,7 +492,7 @@ export const syncStagedChanges = async (projectRoot = root) => {
       );
     }
     console.log('Both staged Release Schedule values match.');
-    return;
+    return true;
   }
 
   if (packageChanged) {
@@ -511,7 +511,7 @@ export const syncStagedChanges = async (projectRoot = root) => {
       runGit(projectRoot, ['add', '--', workflowPath]);
       console.log('Staged workflow schedule updated from package.json.');
     }
-    return;
+    return true;
   }
 
   const { schedule } = parseCronExpression(currentWorkflowValues.cron);
@@ -531,6 +531,33 @@ export const syncStagedChanges = async (projectRoot = root) => {
     runGit(projectRoot, ['add', '--', 'package.json']);
     console.log('Staged package.json schedule updated from workflow.');
   }
+  return true;
+};
+
+// 同步后只刷新两个 Schedule 徽章；配置始终来自暂存区，避免读取未暂存的 JSON 编辑。
+// Refresh only Schedule badges after sync, using the index as the source of truth.
+export const syncStagedChangesAndRefresh = async (projectRoot = root) => {
+  const changed = await syncStagedChanges(projectRoot);
+  if (!changed) return false;
+
+  const stagedPackageSource = readGitFile(projectRoot, ':package.json');
+  if (stagedPackageSource === null) {
+    throw new Error('package.json is missing from the Git index.');
+  }
+  const config = getReleaseConfigFromSource(projectRoot, stagedPackageSource);
+  const readmePath = resolve(projectRoot, 'README.md');
+  const readmeSource = await readFile(readmePath, 'utf8');
+  const { renderReleaseBadges } = await import('./updateReadMeMd');
+  const updatedReadme = renderReleaseBadges(readmeSource, config);
+
+  if (updatedReadme === readmeSource) return true;
+
+  const indexReadme = readGitFile(projectRoot, ':README.md');
+  await assertWorktreeMatchesIndex(projectRoot, 'README.md', indexReadme);
+  await writeFile(readmePath, updatedReadme, 'utf8');
+  runGit(projectRoot, ['add', '--', 'README.md']);
+  console.log('Staged README Schedule badges updated.');
+  return true;
 };
 
 // --check 只读校验；默认命令保持 JSON -> YAML，兼容原有 release:sync。
@@ -538,7 +565,7 @@ export const syncStagedChanges = async (projectRoot = root) => {
 if (import.meta.main) {
   const args = Bun.argv.slice(2);
   if (args.includes('--sync-staged')) {
-    await syncStagedChanges();
+    await syncStagedChangesAndRefresh();
   } else if (args.includes('--from-yaml')) {
     await syncPackageFromWorkflow();
   } else if (args.includes('--check')) {
