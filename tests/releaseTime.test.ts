@@ -259,7 +259,10 @@ describe('staged Git Hook synchronization', () => {
     const packageSource = await readFile(packagePath, 'utf8');
     const unstagedPackage = JSON.parse(packageSource);
     unstagedPackage.localNote = 'keep this unstaged edit';
-    await writeFile(packagePath, JSON.stringify(unstagedPackage, null, 2) + '\n');
+    await writeFile(
+      packagePath,
+      JSON.stringify(unstagedPackage, null, 2) + '\n',
+    );
 
     await expect(syncStagedChanges(root)).rejects.toThrow(
       'Target file has unstaged edits',

@@ -39,11 +39,13 @@
 ## 最新 Review 补强（2026-12-27）
 
 ### 依赖声明与文档一致性
+
 - [x] 保留 `yaml` 直接 `devDependency`：实现直接导入 YAML 解析器，不能依赖传递依赖碰巧存在。
 - [x] 核对 `bun.lock`：根 workspace 已声明 `yaml: ^2.9.1`，packages 区已锁定 `yaml@2.9.1`；本轮不需要改锁文件。
 - [x] 修正文档：明确 `yaml` 是唯一用于本功能的直接解析依赖；不新增其他包或 Hook 管理器。
 
 ### 测试补强
+
 - [x] YAML → JSON 方向增加未暂存 `package.json` 保护测试，并验证 index 与工作区内容均未被覆盖。
 - [x] CRLF 测试增加同步后 Cron 值和暂存文件断言；统一行尾转换，避免重复插入回车符。
 - [x] 通过 `checkSchedule` 覆盖非法 YAML、缺少 schedule、空 schedule、多 schedule 项、非 Map 项及非字符串 Cron。
@@ -51,6 +53,7 @@
 - [ ] 等待本轮最终 SHA 的本地/CI 检查结果后填写测试数量与运行链接；不将旧 SHA 的 CI 作为本轮证据。
 
 ### 审查范围
+
 - [x] 本轮不改生产同步逻辑，不增加测试框架或第三方依赖。
 - [ ] 仅在上述问题对应的 Review Thread 修复并通过验证后标记 Resolved。
 
