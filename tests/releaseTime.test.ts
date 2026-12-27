@@ -318,19 +318,19 @@ describe('read-only schedule validation', () => {
   const invalidWorkflowCases = [
     {
       name: 'invalid YAML syntax',
-      source: ['name: release', 'on: ['].join('\\n'),
+      source: ['name: release', 'on: ['].join('\n'),
       invalidYaml: true,
       expectedError: '',
     },
     {
       name: 'missing on.schedule',
-      source: ['name: release', 'on:', '  workflow_dispatch:'].join('\\n'),
+      source: ['name: release', 'on:', '  workflow_dispatch:'].join('\n'),
       invalidYaml: false,
       expectedError: 'Expected exactly one item in workflow on.schedule.',
     },
     {
       name: 'empty schedule sequence',
-      source: ['name: release', 'on:', '  schedule: []'].join('\\n'),
+      source: ['name: release', 'on:', '  schedule: []'].join('\n'),
       invalidYaml: false,
       expectedError: 'Expected exactly one item in workflow on.schedule.',
     },
@@ -342,7 +342,7 @@ describe('read-only schedule validation', () => {
         '  schedule:',
         '    - cron: "0 4 * * *"',
         '    - cron: "0 5 * * *"',
-      ].join('\\n'),
+      ].join('\n'),
       invalidYaml: false,
       expectedError: 'Expected exactly one item in workflow on.schedule.',
     },
@@ -353,7 +353,7 @@ describe('read-only schedule validation', () => {
         'on:',
         '  schedule:',
         '    - "not-a-map"',
-      ].join('\\n'),
+      ].join('\n'),
       invalidYaml: false,
       expectedError: 'Expected exactly one item in workflow on.schedule.',
     },
@@ -364,7 +364,7 @@ describe('read-only schedule validation', () => {
         'on:',
         '  schedule:',
         '    - cron: 4',
-      ].join('\\n'),
+      ].join('\n'),
       invalidYaml: false,
       expectedError: 'Workflow schedule cron must be a string.',
     },
@@ -375,7 +375,7 @@ describe('read-only schedule validation', () => {
       const { root } = await createProject();
       await writeFile(
         join(root, '.github/workflows/build_release.yml'),
-        testCase.source + '\\n',
+        testCase.source + '\n',
       );
 
       if (testCase.invalidYaml) {
