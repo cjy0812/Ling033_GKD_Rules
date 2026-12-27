@@ -176,3 +176,28 @@
 - 不新增除已声明的 `yaml` 直接开发依赖外的第三方依赖；`yaml@2.9.1` 已锁定在 `bun.lock`。
 - 不改写既有 PR 历史；新增 Commit 采用正常追加方式。
 - 不合并 PR；CI 结果与代码交付分开报告。
+---
+
+## Review 6518591189 修复跟踪（2026-12-27）
+
+### P2：YAML 异常输入测试
+
+- [x] 六组 YAML fixture 使用真实换行，不再传入字面量反斜杠与 `n`。
+- [x] 非法 YAML 用例通过 `parseDocument().errors` 确认输入本身语法无效。
+- [x] 缺少/空/多项 schedule、非 Mapping 项、非字符串 Cron 分别断言预期错误。
+- [x] 由 Push Workflow 执行的 `bun run check`、格式与 Lint 检查通过；自动格式化提交已推送。
+- [ ] 等待 PR Workflow 在自动格式化后的最新提交上完成检查。
+
+### P2：文档与生成产物
+
+- [x] `Template.md` 改为描述本地 `pre-commit` Hook 根据暂存区变更方向双向同步。
+- [x] 明确 GitHub 网页编辑不会触发本地 Hook，CI 只执行只读一致性检查。
+- [x] 同步更新 `README.md` 对应说明。
+- [ ] 验证 README 对应内容与 Template 渲染结果一致。
+
+### 范围边界
+
+- [x] 不修改 Release Schedule 生产同步逻辑。
+- [x] 不处理真实 Git Hook 端到端演练；该项留待单独讨论。
+- [ ] 分别回复两个 P2 Review Thread，并在验证完成后 Resolve。
+
