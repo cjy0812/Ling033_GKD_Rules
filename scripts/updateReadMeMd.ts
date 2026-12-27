@@ -24,7 +24,7 @@ export const renderReleaseBadges = (
     if (!pattern.test(content)) {
       throw new Error('README is missing the ' + name + ' Schedule badge.');
     }
-    return content.replace(pattern, (_match, prefix, suffix) =>
+    return content.replace(pattern, (_match, prefix, _oldValue, suffix) =>
       prefix + value + suffix,
     );
   };
