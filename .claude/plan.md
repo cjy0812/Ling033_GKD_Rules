@@ -5,7 +5,7 @@
 - [x] 已实现隔离临时仓库链路：Bundle 当前提交、克隆、执行真实 `bun install --frozen-lockfile`，由 `prepare` 安装 `simple-git-hooks`，再执行真实 `git commit` 并检查最终提交树。
 - [x] E2E 仅通过显式 `bun run test:hook-e2e` 启动，不加入 `prepare`、`bun install`、默认 `check` 或普通本地 `git commit`。
 - [x] 保留现有 `tests/releaseTime.test.ts` 函数级回归测试，不重复同步算法测试。
-- [ ] 不新增测试框架、Hook 管理器或第三方依赖；不改发布 Workflow、不合并 PR、不改写历史。
+- [x] 未新增测试框架、Hook 管理器或第三方依赖；未改发布 Workflow；PR 未合并，历史未改写。
 
 ### 2. 实施文件
 
@@ -33,22 +33,29 @@
 - [x] E2E 正向与负向场景在 PR Workflow run [52168727263](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52168727263) 中通过：临时克隆安装、Hook 安装检查、真实提交同步 JSON/Workflow/README、冲突提交被拒绝且 HEAD 不前进。
 - [x] 同一运行中的 `bun run check` 通过：TypeScript 检查成功，29 项回归测试、75 次断言通过。
 - [x] 首轮 `bun fmt --check` 检出 E2E 脚本格式问题；Push Workflow 自动格式化并推送提交 [dbd70ef](https://github.com/cjy0812/Ling033_GKD_Rules/commit/dbd70effa631c54faa6c2b9ac606f58c40db1985)，变更仅为格式调整。
-- [ ] 在格式化后的最新提交上重新完成 PR Workflow 的格式、Lint、工作区及 E2E 验证；不得把首轮格式失败记为通过。
+- [x] 在格式化后的代码提交 `e1377b0` 上重新完成 PR Workflow：E2E、项目检查、格式、Lint、工作区状态全部通过（[run 52168858480](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52168858480)）。
+
+### 最终验证结果（2026-12-28）
+
+- [x] 最终 PR Workflow：**通过**，提交 `e1377b011a130f5596d158350e105183a3ecfbdc`，run [52168858480](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52168858480)。真实 Git Hook E2E、`bun run check`、`bun fmt --check`、`bun lint`、工作区检查全部成功。
+- [x] Push Workflow：**通过**，run [52168852684](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52168852684)。自动修复后复检成功；Push 步骤 skipped（没有需要推送的自动修复），不计作实际推送。
+- [x] E2E 覆盖真实 `bun install --frozen-lockfile` / `prepare` 安装 Hook、真实 `git commit` 的 JSON → Workflow / README 同步，以及冲突时拒绝提交且 HEAD 不前进。
+- [x] 自动格式化提交 `dbd70effa631c54faa6c2b9ac606f58c40db1985` 仅调整 `scripts/testGitHookE2E.ts` 排版；最终 PR CI 已在格式化后的提交上重新通过。
 
 ### 5. 验证与风险
 
-- [ ] 在本地/CI 可用环境运行 E2E 脚本，验证安装阶段确实生成 Hook 文件、真实提交确实触发 Hook。
-- [ ] 运行 `bun run check`、`bun fmt --check`、`bun lint`。
-- [ ] 验证 PR CI 的相关文件变更会触发 E2E、无关文件变更会跳过 E2E，且 PR Workflow 本身仍有必需检查结果。
-- [ ] 审查完整 diff，确认无发布流程改动、无意外文件、无临时产物。
-- [ ] CI 结果只按具体提交 SHA 和实际运行状态报告。
+- [x] PR CI 运行 E2E，确认安装阶段生成 Hook 文件、真实提交确实触发 Hook（run 52168858480）。
+- [x] `bun run check`、`bun fmt --check`、`bun lint` 均在最终 PR CI run 52168858480 通过；29 项回归测试、75 次断言通过。
+- [x] Hook 相关文件变更已实际触发 E2E；筛选规则仅匹配指定集成文件，无关规则/文档路径不匹配；PR Workflow 未使用 Workflow 级 paths 过滤。
+- [x] 审查本轮提交 diff：仅涉及计划、项目 Skill、PR 检查 Workflow、package.json 脚本和新增 E2E 脚本；自动格式化提交只调整 E2E 脚本格式。无发布流程改动、无临时产物。
+- [x] CI 结果按提交 SHA 与实际运行状态记录；Push Workflow 的无改动 Push 步骤标记为 skipped，不表述为真实推送。
 
 ### 6. 交付
 
-- [ ] 将变更追加提交到现有 `docs/Template-fix` 分支，提交正文包含 `Co-authored-by: ChatGPT <noreply@openai.com>`。
-- [ ] 推送前核对分支 HEAD，使用非强制 fast-forward 更新；若远端 HEAD 已变化则重新读取并整合，不覆盖他人提交。
-- [ ] 推送后检查 PR #33 的最新文件、提交及 CI 运行。
-- [ ] PR 保持 Open；不发布 Review 评论、不合并、不改写历史。
+- [x] 变更已追加到现有 `docs/Template-fix` 分支；ChatGPT 创建的提交均包含 `Co-authored-by: ChatGPT <noreply@openai.com>`。
+- [x] 推送前核对分支 HEAD，并以 expected SHA 进行非强制 fast-forward 更新；未覆盖他人提交。
+- [x] 推送后复核 PR #33 文件清单、最新提交及 PR/Push Workflow 结果。
+- [x] PR 保持 Open；未发布 Review 评论、未合并、未改写历史。
 
 # Release Schedule 同步与检查计划
 
