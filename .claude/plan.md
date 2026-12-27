@@ -50,12 +50,12 @@
 - [x] CRLF 测试增加同步后 Cron 值和暂存文件断言；统一行尾转换，避免重复插入回车符。
 - [x] 通过 `checkSchedule` 覆盖非法 YAML、缺少 schedule、空 schedule、多 schedule 项、非 Map 项及非字符串 Cron。
 - [x] 用表驱动用例覆盖 Cron 五字段的最小值、最大值及相邻越界值。
-- [ ] 等待本轮最终 SHA 的本地/CI 检查结果后填写测试数量与运行链接；不将旧 SHA 的 CI 作为本轮证据。
+- [x] Push Workflow run [52037291096](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52037291096) 在 `9dd6099` 上通过：`bun run check` 的 24 项测试、57 次断言通过；自动格式化后的 `bun run check`、`bun fmt --check`、`bun lint` 全部通过，并实际生成、推送自动修复提交 `880ad04`。
 
 ### 审查范围
 
-- [x] 本轮不改生产同步逻辑，不增加测试框架或第三方依赖。
-- [ ] 仅在上述问题对应的 Review Thread 修复并通过验证后标记 Resolved。
+- [x] 本轮不改生产同步逻辑，不增加测试框架或其他第三方依赖；`yaml` 已作为直接开发依赖并锁定。
+- [ ] 等待自动修复后最终 PR Workflow 检查通过，再将 A2/A3 对应 Review Thread 标记 Resolved。
 
 ---
 
