@@ -1,5 +1,32 @@
 # Release Schedule 同步与检查计划
 
+## PR #33 遗留 Review 修复（2026-12-28）
+
+### B1：Cron 支持范围文档
+
+- [ ] 在维护者说明中明确 Cron 固定为五个字段。
+- [ ] 说明每个字段只接受单个十进制数字或 `*`，并列出各字段取值范围。
+- [ ] 明确拒绝范围、列表、步长表达式，例如 `1-5`、`1,3,5`、`*/5`。
+- [ ] 说明扩展支持前必须同步扩展 JSON 配置模型、解析校验及双向转换。
+- [ ] 保持 Template.md 与 README.md 对应维护者说明一致。
+
+### B2：Schedule 变更后刷新 README 徽章
+
+- [ ] 让暂存区同步函数明确返回是否发生有效 Schedule 变更。
+- [ ] 仅在 Schedule 实际变化后调用独立徽章刷新逻辑。
+- [ ] 只更新 README 发布时间与时区徽章，不调用依赖 dist/README.md 的完整生成器。
+- [ ] README 有未暂存修改时拒绝覆盖；无变化时不写入、不暂存。
+- [ ] JSON-only、Workflow-only、双边一致、无关提交及 README 未暂存修改均有回归测试。
+- [ ] Schedule-only 测试验证徽章内容与 package.json 配置一致，且不需要 dist 产物。
+
+### 验证与 GitHub 交付
+
+- [ ] 先补测试并确认 RED，再实现 GREEN，最后执行格式与 Lint 检查。
+- [ ] 检查完整 diff，确认没有修改发布流程或无关文件。
+- [ ] 更新本计划与 PR 描述中的分类 Checklist，清除当前状态描述的矛盾。
+- [ ] 分别回复 B1/B2 Review Thread；验证通过后再 Resolve。
+- [ ] 检查本次 Commit 对应 Push / PR Workflow 结果；PR 保持 Open，不合并、不改写历史。
+
 ## 本轮调整：将自动同步迁移到 Git Hook（2026-12-26）
 
 ### Git Hook 与暂存区行为
