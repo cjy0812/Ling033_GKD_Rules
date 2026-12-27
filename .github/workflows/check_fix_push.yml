@@ -1,0 +1,63 @@
+name: check_fix_push
+
+on:
+  push:
+    branches:
+      - '**'
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    if: |
+      ${{ github.event.head_commit.message!='chore(actions): check_format_lint' }}
+    steps:
+      - name: 检出仓库代码
+        uses: actions/checkout@v7
+
+      - name: 配置 Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: 安装项目依赖
+        run: bun install --frozen-lockfile
+
+      - name: 执行项目检查
+        run: bun run check
+
+      - name: 自动格式化代码
+        run: bun fmt
+
+      - name: 自动修复静态检查问题
+        run: bun run lint:fix
+
+      # 自动修复可能改变源码；提交前必须验证最终工作区。
+      - name: 检查自动修复后的项目
+        run: bun run check
+
+      - name: 检查自动修复后的格式
+        run: bun fmt --check
+
+      - name: 检查自动修复后的代码规范
+        run: bun lint
+
+      - name: 提交自动修复结果
+        id: commit
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git config --local user.email github-actions[bot]@users.noreply.github.com
+            git config --local user.name github-actions[bot]
+            git add -A
+            git --no-pager diff --cached
+            git -c core.hooksPath=/dev/null commit -m "chore(actions): check_format_lint"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No auto-fixes were needed"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # 将当前 HEAD 推送到触发本次工作流的远程分支；GITHUB_REF_NAME 是 GitHub Actions 提供的分支名。
+      - name: 推送修复后的代码
+        if: ${{ steps.commit.outputs.changed == 'true' }}
+        run: git -c core.hooksPath=/dev/null push origin "HEAD:${GITHUB_REF_NAME}"

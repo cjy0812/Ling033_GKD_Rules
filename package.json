@@ -1,0 +1,57 @@
+{
+  "name": "gkd-rules-subscription",
+  "version": "0.0.0",
+  "type": "module",
+  "gkd": {
+    "outDir": "dist",
+    "file": "gkd.json5",
+    "versionFile": "gkd.version.json5",
+    "changelog": "CHANGELOG.md",
+    "README.md": "README.md"
+  },
+  "gkdRelease": {
+    "workflowPath": ".github/workflows/build_release.yml",
+    "schedule": {
+      "minute": 0,
+      "hour": 4,
+      "dayOfMonth": null,
+      "month": null,
+      "dayOfWeek": null
+    },
+    "timezone": "Asia/Shanghai"
+  },
+  "scripts": {
+    "check": "bun check --no-script && bun ./scripts/check.ts && bun ./scripts/releaseTime.ts --check && bun test",
+    "build": "bun check --no-script && bun ./scripts/build.ts",
+    "lint:fix": "bun lint --fix --fix-suggestions",
+    "prepare": "simple-git-hooks",
+    "release:sync": "bun ./scripts/releaseTime.ts",
+    "test": "bun test"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "files": [
+    "./dist"
+  ],
+  "dependencies": {
+    "@gkd-kit/api": "0.9.3",
+    "@gkd-kit/define": "0.0.1",
+    "@gkd-kit/tools": "0.8.0",
+    "json5": "2.2.3"
+  },
+  "devDependencies": {
+    "@types/bun": "1.5.0",
+    "simple-git-hooks": "2.13.1",
+    "typescript": "6.0.3",
+    "yaml": "^2.9.1"
+  },
+  "simple-git-hooks": {
+    "pre-commit": "bun ./scripts/releaseTime.ts --sync-staged && bun run lint:fix --staged && bun fmt --staged",
+    "pre-push": "bun run check"
+  },
+  "engines": {
+    "bun": ">=1.5.0"
+  }
+}
