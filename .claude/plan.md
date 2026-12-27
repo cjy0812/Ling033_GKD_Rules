@@ -30,7 +30,6 @@
 - [ ] 最终 PR Workflow：运行 `52167081054` 返回 `action_required`，需 GitHub 侧批准后运行；未计为通过。
 - [x] PR 保持 Open，不合并、不改写历史。
 
-
 ## 本轮调整：将自动同步迁移到 Git Hook（2026-12-26）
 
 ### Git Hook 与暂存区行为
