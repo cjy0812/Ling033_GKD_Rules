@@ -187,7 +187,7 @@
 - [x] 非法 YAML 用例通过 `parseDocument().errors` 确认输入本身语法无效。
 - [x] 缺少/空/多项 schedule、非 Mapping 项、非字符串 Cron 分别断言预期错误。
 - [x] 由 Push Workflow 执行的 `bun run check`、格式与 Lint 检查通过；自动格式化提交已推送。
-- [ ] 等待 PR Workflow 在本次维护提交上完成最终检查；自动格式化提交触发的运行需先完成工作流审批。
+- [x] PR Workflow 在最终验证提交 `dd61e7073e7cfd5a5f1b180403d4ddb6224ce032` 上通过：[52054016054](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52054016054)。
 
 ### P2：文档与生成产物
 
@@ -200,4 +200,4 @@
 
 - [x] 不修改 Release Schedule 生产同步逻辑。
 - [x] 不处理真实 Git Hook 端到端演练；该项留待单独讨论。
-- [ ] 分别回复两个 P2 Review Thread，并在验证完成后 Resolve。
+- [x] 分别回复两个 P2 Review Thread，并在验证完成后 Resolve；两个 Thread 均已确认进入 Resolved 状态。
