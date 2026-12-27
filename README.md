@@ -177,7 +177,7 @@ GitHub Actions 的写入权限由各工作流单独声明，无需默认开放�
 
 我们使用其中的 `build_release.yml` 构建并发布。
 
-**修改定时发布时间：**推荐编辑 `package.json` 中的 `gkdRelease.schedule` 与 `gkdRelease.timezone`，然后运行 `bun run release:sync` 将配置同步到 `.github/workflows/build_release.yml`。如果只修改 Workflow 的 `on.schedule`，CI 会将 Cron 与 timezone 反向同步到 `package.json`。README 顶部的发布时间徽章从 `package.json` 读取。若同一次变更同时修改两边，必须保证两边一致；不一致时 CI 会报错，不会擅自覆盖任何一侧。
+**修改定时发布时间：**推荐编辑 `package.json` 中的 `gkdRelease.schedule` 与 `gkdRelease.timezone`。手动运行 `bun run release:sync` 可将 JSON 配置同步到 `.github/workflows/build_release.yml`；正常提交时，已安装的本地 `pre-commit` Hook 会根据暂存区的变更方向自动双向同步：只修改 JSON 时更新 Workflow，只修改 Workflow 时更新 JSON。两边同时修改时，只有 Cron 与 timezone 一致才允许提交。直接通过 GitHub 网页编辑不会触发本地 Hook；CI 只执行只读一致性检查，不会反向同步，因此网页端修改 Workflow 后若未同步 `package.json`，检查会失败。README 顶部的发布时间徽章从 `package.json` 读取。
 
 例如北京时间每天 04:00，对应配置为：
 

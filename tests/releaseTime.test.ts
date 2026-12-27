@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test';
+import { parseDocument } from 'yaml';
 import { encodeBadgeValue } from '../scripts/updateReadMeMd';
 import { execFileSync } from 'node:child_process';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
@@ -317,28 +318,55 @@ describe('read-only schedule validation', () => {
   const invalidWorkflowCases = [
     {
       name: 'invalid YAML syntax',
-      source: 'name: release\\non: [\\n',
+      source: ['name: release', 'on: ['].join('\\n'),
+      invalidYaml: true,
+      expectedError: '',
     },
     {
       name: 'missing on.schedule',
-      source: 'name: release\\non:\\n  workflow_dispatch:\\n',
+      source: ['name: release', 'on:', '  workflow_dispatch:'].join('\\n'),
+      invalidYaml: false,
+      expectedError: 'Expected exactly one item in workflow on.schedule.',
     },
     {
       name: 'empty schedule sequence',
-      source: 'name: release\\non:\\n  schedule: []\\n',
+      source: ['name: release', 'on:', '  schedule: []'].join('\\n'),
+      invalidYaml: false,
+      expectedError: 'Expected exactly one item in workflow on.schedule.',
     },
     {
       name: 'multiple schedule entries',
-      source:
-        'name: release\\non:\\n  schedule:\\n    - cron: "0 4 * * *"\\n    - cron: "0 5 * * *"\\n',
+      source: [
+        'name: release',
+        'on:',
+        '  schedule:',
+        '    - cron: "0 4 * * *"',
+        '    - cron: "0 5 * * *"',
+      ].join('\\n'),
+      invalidYaml: false,
+      expectedError: 'Expected exactly one item in workflow on.schedule.',
     },
     {
       name: 'schedule entry that is not a mapping',
-      source: 'name: release\\non:\\n  schedule:\\n    - "not-a-map"\\n',
+      source: [
+        'name: release',
+        'on:',
+        '  schedule:',
+        '    - "not-a-map"',
+      ].join('\\n'),
+      invalidYaml: false,
+      expectedError: 'Expected exactly one item in workflow on.schedule.',
     },
     {
       name: 'cron value that is not a string',
-      source: 'name: release\\non:\\n  schedule:\\n    - cron: 4\\n',
+      source: [
+        'name: release',
+        'on:',
+        '  schedule:',
+        '    - cron: 4',
+      ].join('\\n'),
+      invalidYaml: false,
+      expectedError: 'Workflow schedule cron must be a string.',
     },
   ];
 
@@ -347,9 +375,20 @@ describe('read-only schedule validation', () => {
       const { root } = await createProject();
       await writeFile(
         join(root, '.github/workflows/build_release.yml'),
-        testCase.source,
+        testCase.source + '\\n',
       );
-      await expect(checkSchedule(root)).rejects.toThrow();
+
+      if (testCase.invalidYaml) {
+        // 确认输入本身确实是语法错误，而不是缺少 schedule 的合法 YAML。
+        // Verify the fixture is syntactically invalid YAML, not merely missing schedule.
+        expect(parseDocument(testCase.source).errors.length).toBeGreaterThan(0);
+        await expect(checkSchedule(root)).rejects.toThrow();
+        return;
+      }
+
+      await expect(checkSchedule(root)).rejects.toThrow(
+        testCase.expectedError,
+      );
     });
   }
 
