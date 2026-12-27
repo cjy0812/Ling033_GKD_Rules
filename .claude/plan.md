@@ -1,3 +1,48 @@
+## 真实 Git Hook E2E 补强计划（PR #33，2026-12-28）
+
+### 1. 目标与边界
+
+- [ ] 在隔离临时仓库中验证完整链路：克隆当前提交、执行真实 `bun install --frozen-lockfile`、由 `prepare` 安装 `simple-git-hooks`、实际运行 `git commit` 并检查最终提交树。
+- [ ] 不将 E2E 放入 `prepare`、`bun install` 或普通本地 `git commit`；仅由 PR CI 在相关文件变更时运行。
+- [ ] 保留现有 `tests/releaseTime.test.ts` 函数级回归测试，不重复同步算法测试。
+- [ ] 不新增测试框架、Hook 管理器或第三方依赖；不改发布 Workflow、不合并 PR、不改写历史。
+
+### 2. 实施文件
+
+- `scripts/testGitHookE2E.ts`：新增 Bun 脚本，创建临时克隆并执行真实安装和提交。
+- `package.json`：增加显式 `test:hook-e2e` 命令，不加入默认 `check` / `test`，避免日常本地测试产生额外安装。
+- `.github/workflows/pull_request_check.yml`：增加基于 PR 三点差异的文件筛选步骤；相关 Hook 安装配置、依赖锁定、同步脚本、E2E 脚本或检查 Workflow 变化时运行 E2E。
+- `.claude/skills/github-actions-release-schedule/SKILL.md`：记录 E2E 的职责、触发范围及本地/CI 边界。
+- `.claude/plan.md`：记录本计划与验证证据。
+
+### 3. E2E 场景
+
+- [ ] 正向：仅修改并暂存 `package.json#gkdRelease.schedule`，执行真实 `git commit`；确认 Hook 自动同步 Workflow 与 README 徽章，且三者都进入新提交。
+- [ ] 负向：在临时仓库中制造 JSON / Workflow 配置冲突，执行真实 `git commit`；确认 Hook 返回失败且 HEAD 不前进。
+- [ ] 临时目录在成功或失败后均清理；命令失败时保留可读错误上下文，不误报通过。
+
+### 4. CI 触发策略
+
+- [ ] PR Workflow 始终运行现有轻量检查，不使用 Workflow 级 `paths` 过滤，避免必需检查因跳过而长期 Pending。
+- [ ] 使用 `git diff --name-only base...head` 筛选：`package.json`、`bun.lock`、`scripts/releaseTime.ts`、E2E 脚本、PR 检查 Workflow、Push 自动修复 Workflow。
+- [ ] 只有命中上述范围才运行 E2E；规则订阅文件、README/模板及普通文档变更不触发。
+- [ ] 筛选命令或 base/head 不可用时失败关闭，不静默跳过。
+
+### 5. 验证与风险
+
+- [ ] 在本地/CI 可用环境运行 E2E 脚本，验证安装阶段确实生成 Hook 文件、真实提交确实触发 Hook。
+- [ ] 运行 `bun run check`、`bun fmt --check`、`bun lint`。
+- [ ] 验证 PR CI 的相关文件变更会触发 E2E、无关文件变更会跳过 E2E，且 PR Workflow 本身仍有必需检查结果。
+- [ ] 审查完整 diff，确认无发布流程改动、无意外文件、无临时产物。
+- [ ] CI 结果只按具体提交 SHA 和实际运行状态报告。
+
+### 6. 交付
+
+- [ ] 将变更追加提交到现有 `docs/Template-fix` 分支，提交正文包含 `Co-authored-by: ChatGPT <noreply@openai.com>`。
+- [ ] 推送前核对分支 HEAD，使用非强制 fast-forward 更新；若远端 HEAD 已变化则重新读取并整合，不覆盖他人提交。
+- [ ] 推送后检查 PR #33 的最新文件、提交及 CI 运行。
+- [ ] PR 保持 Open；不发布 Review 评论、不合并、不改写历史。
+
 # Release Schedule 同步与检查计划
 
 ## PR #33 遗留 Review 修复（2026-12-28）
