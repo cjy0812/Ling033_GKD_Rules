@@ -21,7 +21,8 @@
 
 ### 验证与 GitHub 交付
 
-- [x] 先补充徽章刷新回归测试；PR Workflow 已确认 RED：缺少 `renderReleaseBadges` 导出，原有 TypeScript 检查与依赖安装通过。\n- [ ] 实现 GREEN，最后执行格式与 Lint 检查。
+- [x] 先补充徽章刷新回归测试；PR Workflow 已确认 RED：缺少 `renderReleaseBadges` 导出，原有 TypeScript 检查与依赖安装通过。
+- [ ] 实现 GREEN，最后执行格式与 Lint 检查。
 - [ ] 检查完整 diff，确认没有修改发布流程或无关文件。
 - [ ] 更新本计划与 PR 描述中的分类 Checklist，清除当前状态描述的矛盾。
 - [ ] 分别回复 B1/B2 Review Thread；验证通过后再 Resolve。
