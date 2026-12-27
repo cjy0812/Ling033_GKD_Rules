@@ -28,6 +28,13 @@
 - [x] 只有命中 Hook 集成面才运行 E2E；规则订阅文件、README/模板及普通文档变更不触发。
 - [x] 筛选命令使用 `set -euo pipefail`；base/head 无效或差异命令失败时 Job 失败，不静默跳过。
 
+### 当前验证记录（2026-12-28）
+
+- [x] E2E 正向与负向场景在 PR Workflow run [52168727263](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52168727263) 中通过：临时克隆安装、Hook 安装检查、真实提交同步 JSON/Workflow/README、冲突提交被拒绝且 HEAD 不前进。
+- [x] 同一运行中的 `bun run check` 通过：TypeScript 检查成功，29 项回归测试、75 次断言通过。
+- [x] 首轮 `bun fmt --check` 检出 E2E 脚本格式问题；Push Workflow 自动格式化并推送提交 [dbd70ef](https://github.com/cjy0812/Ling033_GKD_Rules/commit/dbd70effa631c54faa6c2b9ac606f58c40db1985)，变更仅为格式调整。
+- [ ] 在格式化后的最新提交上重新完成 PR Workflow 的格式、Lint、工作区及 E2E 验证；不得把首轮格式失败记为通过。
+
 ### 5. 验证与风险
 
 - [ ] 在本地/CI 可用环境运行 E2E 脚本，验证安装阶段确实生成 Hook 文件、真实提交确实触发 Hook。
