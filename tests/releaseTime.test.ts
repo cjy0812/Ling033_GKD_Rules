@@ -348,23 +348,17 @@ describe('read-only schedule validation', () => {
     },
     {
       name: 'schedule entry that is not a mapping',
-      source: [
-        'name: release',
-        'on:',
-        '  schedule:',
-        '    - "not-a-map"',
-      ].join('\n'),
+      source: ['name: release', 'on:', '  schedule:', '    - "not-a-map"'].join(
+        '\n',
+      ),
       invalidYaml: false,
       expectedError: 'Expected exactly one item in workflow on.schedule.',
     },
     {
       name: 'cron value that is not a string',
-      source: [
-        'name: release',
-        'on:',
-        '  schedule:',
-        '    - cron: 4',
-      ].join('\n'),
+      source: ['name: release', 'on:', '  schedule:', '    - cron: 4'].join(
+        '\n',
+      ),
       invalidYaml: false,
       expectedError: 'Workflow schedule cron must be a string.',
     },
@@ -386,9 +380,7 @@ describe('read-only schedule validation', () => {
         return;
       }
 
-      await expect(checkSchedule(root)).rejects.toThrow(
-        testCase.expectedError,
-      );
+      await expect(checkSchedule(root)).rejects.toThrow(testCase.expectedError);
     });
   }
 
