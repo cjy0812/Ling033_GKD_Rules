@@ -24,15 +24,16 @@ export const renderReleaseBadges = (
     if (!pattern.test(content)) {
       throw new Error('README is missing the ' + name + ' Schedule badge.');
     }
-    return content.replace(pattern, (_match, prefix, _oldValue, suffix) =>
-      prefix + value + suffix,
+    return content.replace(
+      pattern,
+      (_match, prefix, _oldValue, suffix) => prefix + value + suffix,
     );
   };
 
   const withReleaseTime = replaceBadge(
     source,
     new RegExp(
-      "^(\\[!\\[发布时间\\]\\(https://img\\.shields\\.io/badge/发布时间-)([^)]*)(-red\\)\\]\\(package\\.json#gkdRelease/schedule\\))$",
+      '^(\\[!\\[发布时间\\]\\(https://img\\.shields\\.io/badge/发布时间-)([^)]*)(-red\\)\\]\\(package\\.json#gkdRelease/schedule\\))$',
       'm',
     ),
     encodeBadgeValue(formatReleaseTime(releaseConfig)),
@@ -41,7 +42,7 @@ export const renderReleaseBadges = (
   return replaceBadge(
     withReleaseTime,
     new RegExp(
-      "^(\\[!\\[时区\\]\\(https://img\\.shields\\.io/badge/时区-)([^)]*)(-yellow\\)\\]\\(package\\.json#gkdRelease/timezone\\))$",
+      '^(\\[!\\[时区\\]\\(https://img\\.shields\\.io/badge/时区-)([^)]*)(-yellow\\)\\]\\(package\\.json#gkdRelease/timezone\\))$',
       'm',
     ),
     encodeBadgeValue(releaseConfig.timezone ?? 'UTC'),

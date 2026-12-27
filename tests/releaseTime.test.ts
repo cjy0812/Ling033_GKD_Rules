@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { parseDocument } from 'yaml';
-import { encodeBadgeValue, renderReleaseBadges } from '../scripts/updateReadMeMd';
+import {
+  encodeBadgeValue,
+  renderReleaseBadges,
+} from '../scripts/updateReadMeMd';
 import { execFileSync } from 'node:child_process';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -452,7 +455,6 @@ describe('README badge URL encoding', () => {
     );
   });
 });
-
 
 describe('README Schedule badge refresh', () => {
   it('refreshes badges after a staged JSON-only schedule change', async () => {
