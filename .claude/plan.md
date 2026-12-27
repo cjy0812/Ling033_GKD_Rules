@@ -2,9 +2,9 @@
 
 ### 1. 目标与边界
 
-- [ ] 在隔离临时仓库中验证完整链路：克隆当前提交、执行真实 `bun install --frozen-lockfile`、由 `prepare` 安装 `simple-git-hooks`、实际运行 `git commit` 并检查最终提交树。
-- [ ] 不将 E2E 放入 `prepare`、`bun install` 或普通本地 `git commit`；仅由 PR CI 在相关文件变更时运行。
-- [ ] 保留现有 `tests/releaseTime.test.ts` 函数级回归测试，不重复同步算法测试。
+- [x] 已实现隔离临时仓库链路：Bundle 当前提交、克隆、执行真实 `bun install --frozen-lockfile`，由 `prepare` 安装 `simple-git-hooks`，再执行真实 `git commit` 并检查最终提交树。
+- [x] E2E 仅通过显式 `bun run test:hook-e2e` 启动，不加入 `prepare`、`bun install`、默认 `check` 或普通本地 `git commit`。
+- [x] 保留现有 `tests/releaseTime.test.ts` 函数级回归测试，不重复同步算法测试。
 - [ ] 不新增测试框架、Hook 管理器或第三方依赖；不改发布 Workflow、不合并 PR、不改写历史。
 
 ### 2. 实施文件
@@ -17,16 +17,16 @@
 
 ### 3. E2E 场景
 
-- [ ] 正向：仅修改并暂存 `package.json#gkdRelease.schedule`，执行真实 `git commit`；确认 Hook 自动同步 Workflow 与 README 徽章，且三者都进入新提交。
-- [ ] 负向：在临时仓库中制造 JSON / Workflow 配置冲突，执行真实 `git commit`；确认 Hook 返回失败且 HEAD 不前进。
-- [ ] 临时目录在成功或失败后均清理；命令失败时保留可读错误上下文，不误报通过。
+- [x] 已实现正向场景：仅修改并暂存 `package.json#gkdRelease.schedule`，执行真实 `git commit`；断言 Workflow 与 README 徽章进入提交树。
+- [x] 已实现负向场景：制造 JSON / Workflow 配置冲突，执行真实 `git commit`；断言 Hook 返回指定冲突错误且 HEAD 不前进。
+- [x] 使用 `finally` 清理临时目录；负向提交必须匹配预期冲突错误，其他失败不会被当作预期结果。
 
 ### 4. CI 触发策略
 
-- [ ] PR Workflow 始终运行现有轻量检查，不使用 Workflow 级 `paths` 过滤，避免必需检查因跳过而长期 Pending。
-- [ ] 使用 `git diff --name-only base...head` 筛选：`package.json`、`bun.lock`、`scripts/releaseTime.ts`、E2E 脚本、PR 检查 Workflow、Push 自动修复 Workflow。
-- [ ] 只有命中上述范围才运行 E2E；规则订阅文件、README/模板及普通文档变更不触发。
-- [ ] 筛选命令或 base/head 不可用时失败关闭，不静默跳过。
+- [x] PR Workflow 始终运行现有检查，不使用 Workflow 级 `paths` 过滤，避免必需检查因跳过而长期 Pending。
+- [x] 使用 `git diff --name-only base...head` 筛选 `package.json`、`bun.lock`、同步脚本、E2E 脚本、PR 检查 Workflow 与 Push 自动修复 Workflow。
+- [x] 只有命中 Hook 集成面才运行 E2E；规则订阅文件、README/模板及普通文档变更不触发。
+- [x] 筛选命令使用 `set -euo pipefail`；base/head 无效或差异命令失败时 Job 失败，不静默跳过。
 
 ### 5. 验证与风险
 

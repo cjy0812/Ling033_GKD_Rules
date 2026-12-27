@@ -16,6 +16,25 @@ jobs:
         with:
           fetch-depth: 0
 
+      # 使用 PR 三点差异筛选 Hook 集成面，避免无关订阅/文档变更触发安装型 E2E。
+      # Filter the hook integration surface using the PR merge base.
+      - name: 判断是否需要运行 Git Hook E2E
+        id: hook_e2e
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          changed_files="$(git diff --name-only "${BASE_SHA}...${HEAD_SHA}")"
+          printf '%s\n' "$changed_files"
+          if printf '%s\n' "$changed_files" | grep -Eq '^(package\.json|bun\.lock|scripts/releaseTime\.ts|scripts/testGitHookE2E\.ts|\.github/workflows/(pull_request_check|check_fix_push)\.yml)$'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "Git Hook integration files changed; E2E will run."
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "No Git Hook integration files changed; E2E will be skipped."
+          fi
+
       - name: 获取 PR 变更文件列表
         id: changed_files
         uses: tj-actions/changed-files@v47
@@ -41,6 +60,10 @@ jobs:
 
       - name: 安装依赖
         run: bun install --frozen-lockfile
+
+      - name: 真实 Git Hook 端到端测试
+        if: steps.hook_e2e.outputs.run == 'true'
+        run: bun run test:hook-e2e
 
       - name: 检查 TypeScript、订阅与回归测试
         run: bun run check

@@ -64,3 +64,11 @@ Hooks are a local convenience and can be bypassed. CI remains the final consiste
 - GitHub Actions documentation: https://docs.github.com/en/actions
 
 This project skill records the repository-specific rules; consult upstream guidance for general Git Hook patterns.
+
+## Real Git Hook E2E
+
+- `bun run test:hook-e2e` is an explicit integration test, not part of `prepare`, `bun install`, `bun run check`, or the normal local commit path.
+- The test bundles the currently checked-out commit, clones it into a temporary repository, runs `bun install --frozen-lockfile` so `prepare` installs the real `simple-git-hooks` hook, and then invokes actual `git commit` commands.
+- The positive case verifies that a JSON-only schedule edit causes the real pre-commit hook to stage the matching Workflow and README badge. The negative case verifies that conflicting JSON/YAML changes block the commit without moving HEAD.
+- PR CI runs this test only when the PR three-dot diff changes `package.json`, `bun.lock`, `scripts/releaseTime.ts`, `scripts/testGitHookE2E.ts`, `pull_request_check.yml`, or `check_fix_push.yml`. The PR workflow itself remains active for every PR; do not add a workflow-level `paths` filter that can leave a required check Pending.
+- Keep the E2E isolated and disposable. Do not run the nested install or create a temporary repository from local `prepare` or ordinary `pre-commit`.

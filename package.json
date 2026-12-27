@@ -26,7 +26,8 @@
     "lint:fix": "bun lint --fix --fix-suggestions",
     "prepare": "simple-git-hooks",
     "release:sync": "bun ./scripts/releaseTime.ts",
-    "test": "bun test"
+    "test": "bun test",
+    "test:hook-e2e": "bun ./scripts/testGitHookE2E.ts"
   },
   "publishConfig": {
     "access": "public",
