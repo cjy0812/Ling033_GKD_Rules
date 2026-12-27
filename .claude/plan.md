@@ -4,29 +4,32 @@
 
 ### B1：Cron 支持范围文档
 
-- [ ] 在维护者说明中明确 Cron 固定为五个字段。
-- [ ] 说明每个字段只接受单个十进制数字或 `*`，并列出各字段取值范围。
-- [ ] 明确拒绝范围、列表、步长表达式，例如 `1-5`、`1,3,5`、`*/5`。
-- [ ] 说明扩展支持前必须同步扩展 JSON 配置模型、解析校验及双向转换。
-- [ ] 保持 Template.md 与 README.md 对应维护者说明一致。
+- [x] 在维护者说明中明确 Cron 固定为五个字段。
+- [x] 说明每个字段只接受单个十进制数字或 `*`，并列出各字段取值范围。
+- [x] 明确拒绝范围、列表、步长表达式，例如 `1-5`、`1,3,5`、`*/5`。
+- [x] 说明扩展支持前必须同步扩展 JSON 配置模型、解析校验及双向转换。
+- [x] 保持 Template.md 与 README.md 对应维护者说明一致，并核对对应段落一致。
 
 ### B2：Schedule 变更后刷新 README 徽章
 
-- [ ] 让暂存区同步函数明确返回是否发生有效 Schedule 变更。
-- [ ] 仅在 Schedule 实际变化后调用独立徽章刷新逻辑。
-- [ ] 只更新 README 发布时间与时区徽章，不调用依赖 dist/README.md 的完整生成器。
-- [ ] README 有未暂存修改时拒绝覆盖；无变化时不写入、不暂存。
-- [ ] JSON-only、Workflow-only、双边一致、无关提交及 README 未暂存修改均有回归测试。
-- [ ] Schedule-only 测试验证徽章内容与 package.json 配置一致，且不需要 dist 产物。
+- [x] 让暂存区同步函数明确返回是否发生有效 Schedule 变更。
+- [x] 仅在 Schedule 实际变化后调用独立徽章刷新逻辑。
+- [x] 只更新 README 发布时间与时区徽章，不调用依赖 dist/README.md 的完整生成器。
+- [x] README 有未暂存修改时拒绝覆盖；徽章无变化时不写入、不暂存。
+- [x] JSON-only、Workflow-only、无关提交及 README 未暂存修改均有回归测试；既有双边一致测试保持通过。
+- [x] Schedule-only 测试验证徽章内容与暂存区 package.json 配置一致，且测试夹具不创建 dist 产物。
 
 ### 验证与 GitHub 交付
 
-- [x] 先补充徽章刷新回归测试；PR Workflow 已确认 RED：缺少 `renderReleaseBadges` 导出，原有 TypeScript 检查与依赖安装通过。
-- [ ] 实现 GREEN，最后执行格式与 Lint 检查。
-- [ ] 检查完整 diff，确认没有修改发布流程或无关文件。
-- [ ] 更新本计划与 PR 描述中的分类 Checklist，清除当前状态描述的矛盾。
-- [ ] 分别回复 B1/B2 Review Thread；验证通过后再 Resolve。
-- [ ] 检查本次 Commit 对应 Push / PR Workflow 结果；PR 保持 Open，不合并、不改写历史。
+- [x] 先补测试并确认 RED：PR Workflow 在缺少 `renderReleaseBadges` 时失败，证明测试命中缺失能力。
+- [x] 实现 GREEN：29 项测试、67 次断言通过。
+- [x] Push Workflow 完成自动格式化、项目检查、格式检查、Lint，并成功推送自动格式化提交 `3474cfdb`。
+- [x] 检查完整 diff：本轮仅修改计划、Skill、Template/README、同步脚本与测试；未修改发布 Workflow。
+- [x] 更新 PR 描述，纠正 B1/B2 当前状态与历史记录冲突。
+- [x] 分别回复 B1/B2 Review Thread；在最终 PR Workflow 验证通过后 Resolve。
+- [ ] 最终 PR Workflow：运行 `52167081054` 返回 `action_required`，需 GitHub 侧批准后运行；未计为通过。
+- [x] PR 保持 Open，不合并、不改写历史。
+
 
 ## 本轮调整：将自动同步迁移到 Git Hook（2026-12-26）
 
