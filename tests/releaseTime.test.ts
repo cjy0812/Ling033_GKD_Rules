@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { parseDocument } from 'yaml';
-import { encodeBadgeValue } from '../scripts/updateReadMeMd';
+import { encodeBadgeValue, renderReleaseBadges } from '../scripts/updateReadMeMd';
 import { execFileSync } from 'node:child_process';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -10,6 +10,7 @@ import {
   checkSchedule,
   parseCronExpression,
   syncStagedChanges,
+  syncStagedChangesAndRefresh,
 } from '../scripts/releaseTime';
 
 const roots: string[] = [];
@@ -59,7 +60,15 @@ const createProject = async (options?: {
       '',
     ].join('\n'),
   );
-  await writeFile(join(root, 'README.md'), '# test\n');
+  await writeFile(
+    join(root, 'README.md'),
+    [
+      '# test',
+      '[![发布时间](https://img.shields.io/badge/发布时间-04%3A00-red)](package.json#gkdRelease/schedule)',
+      '[![时区](https://img.shields.io/badge/时区-Asia%2FShanghai-yellow)](package.json#gkdRelease/timezone)',
+      '',
+    ].join('\n'),
+  );
 
   git(root, ['init', '-b', 'main']);
   git(root, ['config', 'user.name', 'Release Schedule Tests']);
@@ -137,7 +146,7 @@ describe('staged Git Hook synchronization', () => {
       '.github/workflows/build_release.yml',
     ]);
 
-    await expect(syncStagedChanges(root)).resolves.toBeUndefined();
+    await expect(syncStagedChanges(root)).resolves.toBe(true);
   });
 
   it('accepts equivalent Cron formatting on both sides', async () => {
@@ -151,7 +160,7 @@ describe('staged Git Hook synchronization', () => {
       '.github/workflows/build_release.yml',
     ]);
 
-    await expect(syncStagedChanges(root)).resolves.toBeUndefined();
+    await expect(syncStagedChanges(root)).resolves.toBe(true);
     await expect(checkSchedule(root)).resolves.toBeUndefined();
   });
 
@@ -219,7 +228,7 @@ describe('staged Git Hook synchronization', () => {
 
     await setPackageHour(root, 5);
     git(root, ['add', '--', 'package.json']);
-    await expect(syncStagedChanges(root)).resolves.toBeUndefined();
+    await expect(syncStagedChanges(root)).resolves.toBe(true);
 
     // 同步后验证实际暂存结果，而不只验证函数没有抛错。
     // Assert the staged output, not merely that synchronization did not throw.
@@ -404,7 +413,7 @@ describe('read-only schedule validation', () => {
     await writeFile(join(root, 'README.md'), '# unrelated staged edit\n');
     git(root, ['add', '--', 'README.md']);
 
-    await expect(syncStagedChanges(root)).resolves.toBeUndefined();
+    await expect(syncStagedChanges(root)).resolves.toBe(false);
 
     expect(git(root, ['diff', '--cached', '--name-only'])).toBe('README.md');
   });
@@ -418,7 +427,7 @@ describe('read-only schedule validation', () => {
     await writeFile(join(root, 'README.md'), '# unrelated change\n');
     git(root, ['add', '--', 'README.md']);
 
-    await expect(syncStagedChanges(root)).resolves.toBeUndefined();
+    await expect(syncStagedChanges(root)).resolves.toBe(false);
   });
 
   it('rejects writes after the source snapshot changes', async () => {
@@ -441,5 +450,86 @@ describe('README badge URL encoding', () => {
     expect(encodeBadgeValue('America/Port-au-Prince')).toBe(
       'America%2FPort--au--Prince',
     );
+  });
+});
+
+
+describe('README Schedule badge refresh', () => {
+  it('refreshes badges after a staged JSON-only schedule change', async () => {
+    const { root } = await createProject();
+    await setPackageHour(root, 5);
+    git(root, ['add', '--', 'package.json']);
+
+    await syncStagedChangesAndRefresh(root);
+
+    const readme = await readFile(join(root, 'README.md'), 'utf8');
+    expect(readme).toContain('发布时间-05%3A00-red');
+    expect(readme).toContain('时区-Asia%2FShanghai-yellow');
+    expect(git(root, ['diff', '--cached', '--name-only']).split(/\\r?\\n/)).toContain('README.md');
+    expect(git(root, ['show', ':README.md'])).toBe(readme);
+  });
+
+  it('refreshes badges after a staged Workflow-only schedule change', async () => {
+    const { root } = await createProject();
+    await setWorkflow(root, '0 6 * * *', 'UTC');
+    git(root, ['add', '--', '.github/workflows/build_release.yml']);
+
+    await syncStagedChangesAndRefresh(root);
+
+    const readme = await readFile(join(root, 'README.md'), 'utf8');
+    expect(readme).toContain('发布时间-06%3A00-red');
+    expect(readme).toContain('时区-UTC-yellow');
+    expect(JSON.parse(git(root, ['show', ':package.json'])).gkdRelease.schedule.hour).toBe(6);
+    expect(git(root, ['diff', '--cached', '--name-only']).split(/\\r?\\n/)).toContain('README.md');
+  });
+
+  it('does not touch README for unrelated staged package fields', async () => {
+    const { root } = await createProject();
+    const packagePath = join(root, 'package.json');
+    const pkg = JSON.parse(await readFile(packagePath, 'utf8'));
+    pkg.description = 'unrelated';
+    await writeFile(packagePath, JSON.stringify(pkg, null, 2) + '\\n');
+    git(root, ['add', '--', 'package.json']);
+    const readmeBefore = await readFile(join(root, 'README.md'), 'utf8');
+
+    await expect(syncStagedChangesAndRefresh(root)).resolves.toBe(false);
+
+    expect(await readFile(join(root, 'README.md'), 'utf8')).toBe(readmeBefore);
+    expect(git(root, ['diff', '--cached', '--name-only'])).toBe('package.json');
+  });
+
+  it('refuses to overwrite unstaged README edits when a schedule changes', async () => {
+    const { root } = await createProject();
+    await setPackageHour(root, 5);
+    git(root, ['add', '--', 'package.json']);
+    const readmePath = join(root, 'README.md');
+    await writeFile(readmePath, (await readFile(readmePath, 'utf8')) + '\\nmanual edit\\n');
+    const readmeBefore = await readFile(readmePath, 'utf8');
+
+    await expect(syncStagedChangesAndRefresh(root)).rejects.toThrow('unstaged edits');
+
+    expect(await readFile(readmePath, 'utf8')).toBe(readmeBefore);
+    expect(git(root, ['diff', '--', 'README.md'])).not.toBe('');
+  });
+
+  it('renders only the two Schedule badge values', () => {
+    const source = [
+      '# README',
+      '[![发布时间](https://img.shields.io/badge/发布时间-04%3A00-red)](package.json#gkdRelease/schedule)',
+      '[![时区](https://img.shields.io/badge/时区-Asia%2FShanghai-yellow)](package.json#gkdRelease/timezone)',
+      'unrelated content',
+      '',
+    ].join('\\n');
+    const config = {
+      minute: 30,
+      hour: 7,
+      cron: '30 7 * * *',
+      timezone: 'America/Port-au-Prince',
+    } as Parameters<typeof renderReleaseBadges>[1];
+    const updated = renderReleaseBadges(source, config);
+
+    expect(updated).toContain('发布时间-07%3A30-red');
+    expect(updated).toContain('时区-America%2FPort--au--Prince-yellow');
+    expect(updated).toContain('unrelated content');
   });
 });
