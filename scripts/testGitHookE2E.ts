@@ -63,10 +63,10 @@ try {
   const committedPackage = JSON.parse(
     git(repoPath, ['show', 'HEAD:package.json']),
   );
-  const committedWorkflow = git(
-    repoPath,
-    ['show', 'HEAD:.github/workflows/build_release.yml'],
-  );
+  const committedWorkflow = git(repoPath, [
+    'show',
+    'HEAD:.github/workflows/build_release.yml',
+  ]);
   const committedReadme = git(repoPath, ['show', 'HEAD:README.md']);
   assert(
     committedPackage.gkdRelease.schedule.hour === 5,
@@ -89,10 +89,7 @@ try {
     packagePath,
     JSON.stringify(conflictedPackage, null, 2) + '\n',
   );
-  const workflowPath = join(
-    repoPath,
-    '.github/workflows/build_release.yml',
-  );
+  const workflowPath = join(repoPath, '.github/workflows/build_release.yml');
   const workflow = await readFile(workflowPath, 'utf8');
   await writeFile(
     workflowPath,
