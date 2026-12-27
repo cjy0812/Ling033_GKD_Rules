@@ -484,7 +484,9 @@ describe('README Schedule badge refresh', () => {
     expect(
       JSON.parse(git(root, ['show', ':package.json'])).gkdRelease.schedule.hour,
     ).toBe(6);
-    expect(git(root, ['diff', '--cached', '--name-only']).split(/\r?\n/)).toContain('README.md');
+    expect(
+      git(root, ['diff', '--cached', '--name-only']).split(/\r?\n/),
+    ).toContain('README.md');
   });
 
   it('does not touch README for unrelated staged package fields', async () => {
