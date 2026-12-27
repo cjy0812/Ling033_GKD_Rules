@@ -27,7 +27,7 @@
 - [x] 检查完整 diff：本轮仅修改计划、Skill、Template/README、同步脚本与测试；未修改发布 Workflow。
 - [x] 更新 PR 描述，纠正 B1/B2 当前状态与历史记录冲突。
 - [x] 分别回复 B1/B2 Review Thread；在最终 PR Workflow 验证通过后 Resolve。
-- [ ] 最终 PR Workflow：运行 `52167081054` 返回 `action_required`，需 GitHub 侧批准后运行；未计为通过。
+- [ ] 最终 PR Workflow：当前 HEAD 的运行返回 `action_required`，需 GitHub 侧批准后运行；未计为通过。
 - [x] PR 保持 Open，不合并、不改写历史。
 
 ## 本轮调整：将自动同步迁移到 Git Hook（2026-12-26）
