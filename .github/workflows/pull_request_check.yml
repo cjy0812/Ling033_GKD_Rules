@@ -27,7 +27,19 @@ jobs:
           set -euo pipefail
           changed_files="$(git diff --name-only "${BASE_SHA}...${HEAD_SHA}")"
           printf '%s\n' "$changed_files"
-          if printf '%s\n' "$changed_files" | grep -Eq '^(package\.json|bun\.lock|scripts/releaseTime\.ts|scripts/testGitHookE2E\.ts|\.github/workflows/(pull_request_check|check_fix_push)\.yml)$'; then
+          hook_e2e_pattern='^(package\\.json|bun\\.lock|scripts/releaseTime\\.ts|scripts/testGitHookE2E\\.ts|scripts/updateReadMeMd\\.ts|\\.github/workflows/(pull_request_check|check_fix_push)\\.yml)$'
+
+          # Keep the README badge renderer in the integration surface, but not ordinary docs.
+          if [[ ! "scripts/updateReadMeMd.ts" =~ $hook_e2e_pattern ]]; then
+            echo "The README badge renderer must trigger Git Hook E2E."
+            exit 1
+          fi
+          if [[ "README.md" =~ $hook_e2e_pattern || "Template.md" =~ $hook_e2e_pattern ]]; then
+            echo "Ordinary README/template edits must not trigger Git Hook E2E."
+            exit 1
+          fi
+
+          if printf '%s\\n' "$changed_files" | grep -Eq "$hook_e2e_pattern"; then
             echo "run=true" >> "$GITHUB_OUTPUT"
             echo "Git Hook integration files changed; E2E will run."
           else
