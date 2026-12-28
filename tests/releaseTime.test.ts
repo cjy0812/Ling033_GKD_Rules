@@ -886,9 +886,9 @@ describe('README Schedule badge refresh', () => {
     await expect(syncStagedChangesAndRefresh(root)).rejects.toThrow(
       'Target file has unstaged edits',
     );
-    expect(
-      git(root, ['show', ':' + workflowPath]),
-    ).toContain("cron: '0 4 * * *'");
+    expect(git(root, ['show', ':' + workflowPath])).toContain(
+      "cron: '0 4 * * *'",
+    );
     expect(await readFile(join(root, workflowPath), 'utf8')).toBe(
       generatedWorkflow,
     );
