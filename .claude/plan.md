@@ -317,3 +317,82 @@
 
 - [x] 通过 PR Workflow run 52220485846 验证项目检查、格式、Lint 与真实 Hook E2E；通过 Push Workflow run [52220479513](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52220479513) 验证自动修复后的项目检查、格式与 Lint。
 - [x] 推送后复核最新分支提交及 PR/Push Workflow 状态；PR 保持 Open，未合并、未发布评论、未 Resolve Review Thread、未改写历史。
+
+---
+
+## Codex / CodeRabbit 双 AI Review 修复计划（PR #33，2026-12-28）
+
+### 审查基线与执行约束
+
+- [ ] 本轮 AI Review 原始审查基线为 `871290f68a4e8d2f8ba26ab2a62ba74f73cc41e8`；执行前 PR 当前 HEAD 为 `7b9e1d860cc6166230427355d977481f3d416433`。必须以当前分支代码复核，不将旧基线评论直接视为当前事实。
+- [ ] 仅在现有 `docs/Template-fix` 分支追加提交；每次更新 ref 前核对预期 HEAD，使用非强制 fast-forward。
+- [ ] 不合并 PR、不强推、不发布 Review 评论、不 Resolve Review Thread。
+- [ ] 所有修复先增加或更新可复现测试；不得把静态推断写成已验证的运行结果。
+- [ ] 本计划先独立提交；计划提交完成后才开始代码与测试修改。
+
+### 7 项核实结果与验收
+
+#### R1：隔离测试中的 Git 环境变量（CodeRabbit Major）
+
+- [ ] 检查 `tests/releaseTime.test.ts` 中临时仓库辅助函数及其调用的同步逻辑。
+- [ ] 在 fixture 执行期间清除会把 Git 命令重定向到调用者仓库的仓库定位变量（至少核对 `GIT_DIR`、`GIT_WORK_TREE`、`GIT_INDEX_FILE`、`GIT_COMMON_DIR`、`GIT_PREFIX`）。
+- [ ] 保留非仓库级 Git 配置变量；确保正常同仓库 Hook 行为不受影响。
+- [ ] 增加回归测试：在模拟外部 Git 环境变量时，fixture 操作不得改变调用者仓库 HEAD、Index 或配置。
+- [ ] 若当前测试工具无法安全构造真实调用者仓库，记录验证限制，不宣称完成实测。
+
+#### R2：E2E Schedule 不依赖 PR 当前配置（Codex P2 / CodeRabbit Major）
+
+- [ ] 在 disposable clone 中将完整 Schedule 与 timezone 初始化为测试专用确定值，而不是只覆盖 hour。
+- [ ] 正向与冲突场景的 Cron、README badge 断言均从测试输入推导，或明确使用同一组固定测试值。
+- [ ] 增加 minute / calendar field 非默认值回归场景，证明合法 PR 配置不会让 E2E 误失败。
+- [ ] 保持真实安装、真实 Git commit、冲突拒绝及 HEAD 不前进断言。
+
+#### R3：README 工作区与 Index 一致性（Codex P2 / CodeRabbit Minor）
+
+- [ ] 修正 `syncStagedChangesAndRefresh` 的提前返回顺序，先读取并检查 Index README。
+- [ ] 若 Index 徽章与 staged Schedule 不一致，不得因工作区 README 已手动改成目标值而提前放行。
+- [ ] 对需要更新的 README 保留未暂存编辑保护；不覆盖用户工作区内容。
+- [ ] 增加回归测试：工作区徽章匹配新 Schedule、Index README 仍为旧值且未暂存时，Hook 必须阻止不一致提交。
+
+#### R4：从非法 HEAD 配置恢复（CodeRabbit Minor）
+
+- [ ] 复核历史 JSON / Workflow 解析失败时的变更判定。
+- [ ] 允许无效历史值被视为已变化的旧基线，使合法 staged 配置可以作为同步来源。
+- [ ] staged JSON、Workflow 仍须严格校验；双方 staged 冲突仍须拒绝。
+- [ ] 分别覆盖非法 HEAD timezone、非法 HEAD Cron / Workflow 结构的修复路径；不得放宽最终提交配置校验。
+
+#### R5：拒绝纯 Offset 时区标识（CodeRabbit Minor）
+
+- [ ] 明确当前项目允许的 IANA timezone 规则，并确认运行时对命名时区的支持。
+- [ ] 拒绝 `+01:00` 等纯 Offset 输入，同时保留 `Asia/Shanghai`、`Etc/GMT-1` 等合法命名标识。
+- [ ] 为 package JSON 输入、Workflow timezone 输入及只读检查增加一致的回归测试。
+- [ ] 不把“Intl 接受”单独作为满足项目 IANA 标识约定的证据。
+
+#### R6：E2E 文件筛选包含 README Renderer（CodeRabbit Nitpick）
+
+- [ ] 在 `.github/workflows/pull_request_check.yml` 的 Hook E2E 文件筛选中增加 `scripts/updateReadMeMd.ts`。
+- [ ] 验证修改 Renderer 会触发 E2E；普通 README / Template 文档修改仍不会触发。
+- [ ] 保持 PR Workflow 不使用 Workflow 级 paths 过滤，避免必需检查被跳过。
+
+#### R7：Plan 中 B1 状态矛盾（CodeRabbit Minor）
+
+- [ ] 核对 B1 已完成证据与旧“明确暂缓”条目。
+- [ ] 删除或改写过期暂缓条目，使当前状态唯一且与 Template.md / README.md 实际内容一致。
+- [ ] 保留历史记录时明确标注为历史状态，不与当前状态混淆。
+
+### 实施顺序
+
+1. [ ] 本计划先独立提交并核验分支 HEAD。
+2. [ ] 复核当前源文件、测试辅助函数、Workflow 和已有测试命令。
+3. [ ] 按 R1–R7 逐项先写失败测试，再做最小实现。
+4. [ ] 运行相关 Bun 测试、完整 `bun run check`、真实 `bun run test:hook-e2e`、`bun fmt --check`、`bun lint`。
+5. [ ] 检查完整 diff、测试副作用、计划状态与提交署名。
+6. [ ] 追加带 `Co-authored-by: ChatGPT <noreply@openai.com>` 的提交并推送现有分支；使用 expected HEAD 做非强制更新。
+7. [ ] 核验最新 SHA、PR 文件清单和 CI 运行结果；不发布评论、不 Resolve、不合并。
+
+### 当前执行记录
+
+- [x] 依据 Codex 与 CodeRabbit 评论完成初步核实，合并重复意见后形成以上 7 项。
+- [x] 阅读 GitHub 上的通用 Code Review Skill（awesome-skills/code-review-skill，固定提交 `4850184`），采用先理解上下文、按风险优先、边界测试与具体验收的审查方法。
+- [ ] 计划独立提交及其 SHA：待执行。
+- [ ] 实施、验证与交付：尚未开始；不得提前标记完成。
