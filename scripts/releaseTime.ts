@@ -103,7 +103,7 @@ function validateTimezone(
   if (
     typeof timezone !== 'string' ||
     timezone.length === 0 ||
-    /^[+-]\\d{2}:\\d{2}$/.test(timezone)
+    /^[+-]\d{2}:\d{2}$/.test(timezone)
   ) {
     throw new Error(
       'Invalid release timezone (expected a named IANA identifier): ' +
