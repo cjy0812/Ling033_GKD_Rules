@@ -516,3 +516,10 @@
 - [x] Push Workflow run #466（`52247340735`）成功；44 项测试通过，格式、Lint 与项目检查通过。
 - [x] PR Workflow run #392（`52247015049`）与 Push Workflow run #465（`52247006445`）在 `c66f41b` 上全部通过，包括多 MB 探针与真实 Hook E2E。
 - [ ] `coderabbit review --agent` 未执行：可连接本地设备离线；没有将 CI 结果冒充该 CLI 的审查。
+
+## Final verification follow-up
+
+The formatter-only commit `26978d6` removed one trailing blank line from this
+Plan file; no production code changed. This Plan-only follow-up triggers PR and
+Push Workflows on the final branch update. Their results are recorded in the
+delivery summary.
