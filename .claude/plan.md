@@ -299,17 +299,17 @@
 
 ### 目标与范围
 
-- [ ] 删除 Push Workflow 自动修复前的重复 `bun run check`；保留自动修复后的完整质量门禁。
-- [ ] 为 README 生成与 Schedule 徽章增量刷新补充设计意图注释，删除只复述代码动作的注释；明确完整生成依赖 `Template.md`、`dist/README.md`，Hook 增量刷新只改两个徽章，避免无关构建。
-- [ ] 新增 `release:check` package script，并由聚合 `check` 调用；保留 `release:sync` 的 JSON → Workflow 同步职责。
-- [ ] 保留 CI commit 与 push 已有的 `-c core.hooksPath=/dev/null`。依赖安装会运行 `prepare` 安装 simple-git-hooks，但这两条 Git 写操作已显式禁用 Hook；本轮不重复改动。
+- [x] 删除 Push Workflow 自动修复前的重复 `bun run check`；保留自动修复后的完整质量门禁。
+- [x] 为 README 生成与 Schedule 徽章增量刷新补充设计意图注释，删除只复述代码动作的注释；明确完整生成依赖 `Template.md`、`dist/README.md`，Hook 增量刷新只改两个徽章，避免无关构建。
+- [x] 新增 `release:check` package script，并由聚合 `check` 调用；保留 `release:sync` 的 JSON → Workflow 同步职责。
+- [x] 保留 CI commit 与 push 已有的 `-c core.hooksPath=/dev/null`。依赖安装会运行 `prepare` 安装 simple-git-hooks，但这两条 Git 写操作已显式禁用 Hook；本轮不重复改动。
 - [ ] 不处理其他未授权 Review 线程，不发布评论、不 Resolve、不合并、不改写历史。
 
 ### 实施顺序
 
 1. [x] 先将本计划写入仓库，再开始代码修改。
-2. [ ] 修改 package.json、Push Workflow 与 README 生成脚本注释。
-3. [ ] 检查差异，确认 Template 占位符和完整 README 生成路径未被改变。
+2. [x] 修改 package.json、Push Workflow 与 README 生成脚本注释。
+3. [x] 检查差异，确认 Template 占位符和完整 README 生成路径未被改变；未修改 Template.md、README.md 或完整生成逻辑。
 4. [ ] 运行 `bun run check`、`bun fmt --check`、`bun lint`；并验证 Hook E2E 与相关测试。
 5. [ ] 追加 `Co-authored-by: ChatGPT <noreply@openai.com>` 署名提交，非强制 fast-forward 推送至现有 PR 分支。
 
