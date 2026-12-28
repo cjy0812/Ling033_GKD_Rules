@@ -324,15 +324,21 @@
 
 ### 审查基线与执行约束
 
-- [ ] 本轮 AI Review 原始审查基线为 `871290f68a4e8d2f8ba26ab2a62ba74f73cc41e8`；本次正式执行基线更新为 PR HEAD `516f3b4b88a1c0246607ca77f0d3b1e55adbd4bb`（包含独立 Plan 提交）。必须以当前分支代码复核，不将旧基线评论直接视为当前事实。
-- [ ] 仅在现有 `docs/Template-fix` 分支追加提交；每次更新 ref 前核对预期 HEAD，使用非强制 fast-forward。
-- [ ] 不合并 PR、不强推；修复和验证完成后，按用户授权逐条回复对应 Codex / CodeRabbit Review Thread，附提交与验证证据；不自动 Resolve Thread。
-- [ ] 所有修复先增加或更新可复现测试；不得把静态推断写成已验证的运行结果。
-- [ ] 本计划先独立提交；计划提交完成后才开始代码与测试修改。
+- [x] 本轮 AI Review 原始审查基线为 `871290f68a4e8d2f8ba26ab2a62ba74f73cc41e8`；本次执行时以最新分支代码复核，代码修复及最终 CI 验证 SHA 为 `6292dc3bd62add0dd445f58dde7e50f72f28c206`。旧 Review 只作为发现来源，不直接当作当前代码事实。
+- [x] 仅在现有 `docs/Template-fix` 分支追加提交；每次写入前核对预期 HEAD，通过 GitHub Contents API 正常追加提交，未强推、未改写历史。
+- [x] PR #33 保持 Open；未合并、未强推、未改写历史。代码和 CI 验证完成后逐条回复 7 个 inline Review Thread，并为 R6/R7 补充汇总说明；不自动 Resolve Thread。
+- [x] 所有功能修复均先增加或更新可复现测试；仅将 GitHub Actions 中实际运行的结果记为通过。
+- [x] 本计划先于代码修改独立提交；初始 Plan `516f3b4`，授权补充 Plan-only Commit `8f6fe01`。完成两次 Plan 提交后才开始代码与测试修改。
 
 ### 7 项核实结果与验收
 
 #### R1：隔离测试中的 Git 环境变量（CodeRabbit Major）
+
+- [x] 检查 `tests/releaseTime.test.ts` 中临时仓库辅助函数及其调用的同步逻辑。
+- [x] 对 fixture 执行隔离，清除仓库定位变量：`GIT_DIR`、`GIT_WORK_TREE`、`GIT_INDEX_FILE`、`GIT_COMMON_DIR`、`GIT_PREFIX`、`GIT_OBJECT_DIRECTORY`、`GIT_ALTERNATE_OBJECT_DIRECTORIES`、`GIT_SHALLOW_FILE`、`GIT_QUARANTINE_PATH`、`GIT_NAMESPACE`、`GIT_CEILING_DIRECTORIES`。
+- [x] 只清除仓库定位变量，保留其他 Git 配置；测试结束后恢复调用者进程环境。
+- [x] 回归测试注入外部仓库变量，并验证调用者仓库 HEAD、Index tree 与 local config 不变。
+- [x] 最终 CI 的 37 项测试全部通过（99 次断言）；真实 Hook E2E 也在隔离环境中通过。
 
 - [ ] 检查 `tests/releaseTime.test.ts` 中临时仓库辅助函数及其调用的同步逻辑。
 - [ ] 在 fixture 执行期间清除会把 Git 命令重定向到调用者仓库的仓库定位变量（至少核对 `GIT_DIR`、`GIT_WORK_TREE`、`GIT_INDEX_FILE`、`GIT_COMMON_DIR`、`GIT_PREFIX`）。
@@ -342,12 +348,22 @@
 
 #### R2：E2E Schedule 不依赖 PR 当前配置（Codex P2 / CodeRabbit Major）
 
+- [x] 在 disposable clone 中先将完整 Schedule 与 timezone 写入确定性测试基线，允许基线内容已一致时创建空基线提交。
+- [x] 正向与冲突场景均使用同一组固定输入；测试 schedule 包含非默认 minute、day-of-month、month、day-of-week，README badge 和 Cron 断言与输入一致。
+- [x] 真实 `bun install --frozen-lockfile` 安装 Hook，随后执行真实正向与负向 `git commit`；正向同步完整 Workflow / README，负向冲突拒绝且 HEAD 不前进。
+- [x] 最终 PR Workflow run [52224784222](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52224784222) 中 E2E 通过。
+
 - [ ] 在 disposable clone 中将完整 Schedule 与 timezone 初始化为测试专用确定值，而不是只覆盖 hour。
 - [ ] 正向与冲突场景的 Cron、README badge 断言均从测试输入推导，或明确使用同一组固定测试值。
 - [ ] 增加 minute / calendar field 非默认值回归场景，证明合法 PR 配置不会让 E2E 误失败。
 - [ ] 保持真实安装、真实 Git commit、冲突拒绝及 HEAD 不前进断言。
 
 #### R3：README 工作区与 Index 一致性（Codex P2 / CodeRabbit Minor）
+
+- [x] 修正 `syncStagedChangesAndRefresh`：先读取 Index README 并渲染，再判断是否需要写工作区。
+- [x] Index 徽章仍旧时，不能因工作区未暂存徽章已手动匹配而提前放行；缺少 Index README 明确报错。
+- [x] Index 徽章已匹配时不检查工作区差异，允许保留无关未暂存 README 编辑；需要刷新时仍保护未暂存内容及并发修改。
+- [x] 回归测试覆盖“未暂存徽章掩盖旧 Index”和“Index 正确但存在无关未暂存编辑”两种情况；最终 37 项测试通过。
 
 - [ ] 修正 `syncStagedChangesAndRefresh` 的提前返回顺序，先读取并检查 Index README。
 - [ ] 若 Index 徽章与 staged Schedule 不一致，不得因工作区 README 已手动改成目标值而提前放行。
@@ -356,12 +372,21 @@
 
 #### R4：从非法 HEAD 配置恢复（CodeRabbit Minor）
 
+- [x] 复核历史 JSON / Workflow 解析失败时的变更判定。
+- [x] 历史 HEAD 解析失败只视为基线已变化；从 Index 读取的新 JSON / Workflow 仍严格校验。
+- [x] staged JSON、Workflow 仍须严格校验；双方 staged 冲突仍拒绝。
+- [x] 分别覆盖非法 HEAD JSON Schedule、timezone、历史 Workflow Cron 和 Workflow 结构的恢复路径；最终 37 项测试通过。
+
 - [ ] 复核历史 JSON / Workflow 解析失败时的变更判定。
 - [ ] 允许无效历史值被视为已变化的旧基线，使合法 staged 配置可以作为同步来源。
 - [ ] staged JSON、Workflow 仍须严格校验；双方 staged 冲突仍须拒绝。
 - [ ] 分别覆盖非法 HEAD timezone、非法 HEAD Cron / Workflow 结构的修复路径；不得放宽最终提交配置校验。
 
 #### R5：拒绝纯 Offset 时区标识（CodeRabbit Minor）
+
+- [x] 明确项目使用命名时区标识，不将 Intl 接受任意 offset 视为符合约定。
+- [x] 拒绝 `+01:00` / `-hh:mm` 格式的纯 Offset 输入，同时保留 `Asia/Shanghai`、`Etc/GMT-1` 等命名标识。
+- [x] 测试覆盖 package JSON 只读检查、Workflow 暂存配置校验及合法命名时区；最终 37 项测试通过。
 
 - [ ] 明确当前项目允许的 IANA timezone 规则，并确认运行时对命名时区的支持。
 - [ ] 拒绝 `+01:00` 等纯 Offset 输入，同时保留 `Asia/Shanghai`、`Etc/GMT-1` 等合法命名标识。
@@ -370,11 +395,19 @@
 
 #### R6：E2E 文件筛选包含 README Renderer（CodeRabbit Nitpick）
 
+- [x] 在 `.github/workflows/pull_request_check.yml` 的 Hook E2E 文件筛选中增加 `scripts/updateReadMeMd.ts`。
+- [x] 当前 PR 改动实际命中 Renderer 集成面，PR Workflow 中 E2E 确实执行并通过；锚定正则同时排除普通 `README.md` / `Template.md` 文档路径。
+- [x] PR Workflow 未使用 Workflow 级 paths 过滤，必需检查保持运行。
+
 - [ ] 在 `.github/workflows/pull_request_check.yml` 的 Hook E2E 文件筛选中增加 `scripts/updateReadMeMd.ts`。
 - [ ] 验证修改 Renderer 会触发 E2E；普通 README / Template 文档修改仍不会触发。
 - [ ] 保持 PR Workflow 不使用 Workflow 级 paths 过滤，避免必需检查被跳过。
 
 #### R7：Plan 中 B1 状态矛盾（CodeRabbit Minor）
+
+- [x] 核对 B1 已完成证据与旧“明确暂缓”条目。
+- [x] 将旧暂缓内容标注为 2026-12-26 历史决策，并说明 2026-12-27 已更新 `Template.md` 与 `README.md`；不再作为当前待办。
+- [x] 已从两份文件实际内容核对 Cron 语法限制与当前状态一致。
 
 - [ ] 核对 B1 已完成证据与旧“明确暂缓”条目。
 - [ ] 删除或改写过期暂缓条目，使当前状态唯一且与 Template.md / README.md 实际内容一致。
@@ -382,26 +415,38 @@
 
 ### 实施顺序
 
-1. [x] 本计划已于 `516f3b4` 独立提交；本授权补充作为单独 Plan-only Commit 追加，并在代码修改前核验分支 HEAD。
-2. [ ] 复核当前源文件、测试辅助函数、Workflow 和已有测试命令。
-3. [ ] 按 R1–R7 逐项先写失败测试，再做最小实现。
-4. [ ] 运行相关 Bun 测试、完整 `bun run check`、真实 `bun run test:hook-e2e`、`bun fmt --check`、`bun lint`。
-5. [ ] 检查完整 diff、测试副作用、计划状态与提交署名。
-6. [ ] 追加带 `Co-authored-by: ChatGPT <noreply@openai.com>` 的提交并推送现有分支；使用 expected HEAD 做非强制更新。
-7. [ ] 核验最新 SHA、PR 文件清单和 CI 运行结果；随后逐条回复对应 Review 评论，不 Resolve、不合并。
+1. [x] 初始 Plan `516f3b4` 与授权补充 Plan-only Commit `8f6fe01` 均在代码修改前提交。
+2. [x] 复核当前源文件、测试辅助函数、Workflow 和项目脚本；阅读通用 Code Review Skill。
+3. [x] 对 R1–R7 按测试先行实施最小修改；每项均有对应回归或 Workflow 断言。
+4. [x] GitHub Actions 在 Bun 1.5.0 / Ubuntu 26.04 上验证：PR run [52224784222](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52224784222) 的真实 Git Hook E2E、37 项测试 / 99 次断言、TypeScript、格式、Lint、工作区状态全部通过；Push run [52224778552](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52224778552) 的自动修复后检查、37 项测试 / 99 次断言、格式、Lint 全部通过。Push 步骤 skipped（无自动修复差异），未将其记作实际推送。
+5. [x] 检查最终 PR diff、测试副作用和关键实现；恢复 README 生成及 GITHUB_REF_NAME 来源说明注释。
+6. [x] 修复提交均正常追加到 `docs/Template-fix`，带 `Co-authored-by: ChatGPT <noreply@openai.com>`；Push Workflow 正常运行，无强推或历史改写。
+7. [ ] 核验最终 PR HEAD、文件清单和 CI 后，逐条回复对应 Review 评论；不 Resolve、不合并。
 
 ### 当前执行记录
 
 - [x] 依据 Codex 与 CodeRabbit 评论完成初步核实，合并重复意见后形成以上 7 项。
 - [x] 阅读 GitHub 上的通用 Code Review Skill（awesome-skills/code-review-skill，固定提交 `4850184`），采用先理解上下文、按风险优先、边界测试与具体验收的审查方法。
-- [ ] 计划独立提交及其 SHA：待执行。
-- [ ] 实施、验证与交付：尚未开始；不得提前标记完成。
+- [x] 独立 Plan 提交：`516f3b4`；授权补充：`8f6fe01`。
+- [x] R1–R7 代码 / 测试修复已提交并推送；最终代码验证 SHA：`6292dc3bd62add0dd445f58dde7e50f72f28c206`。
+- [x] PR CI run 368 和 Push CI run 448 全部通过；PR E2E 明确报告真实安装、真实提交同步和冲突拒绝通过。
+- [ ] 对应 Codex / CodeRabbit Review 回复：本计划更新后发布，并核验回复 ID。
 
 ## 用户授权执行补充（2026-12-28）
 
 - [x] 用户已明确授权执行上方 R1–R7，要求先记录 Plan，再逐项补测试、最小修改、完整验证、追加 AI 署名提交并推送现有 PR 分支。
 - [x] 明确交付边界：PR #33 保持 Open；不合并、不强推、不改写历史；修复与验证完成后逐条回复对应 AI Review 评论，说明已处理并附证据，不擅自 Resolve。
 - [x] Plan 独立提交已存在（`516f3b4`）；本补充必须作为另一个 Plan-only Commit 写入，代码修改只能在该提交完成后开始。
-- [ ] 注释保全审查：对比 PR 原始代码与当前代码；恢复误删的有效注释，不进行无授权的注释清理。重点检查 `scripts/updateReadMeMd.ts` 中模板读取、占位符替换、README 写入及统计正则说明，以及 `.github/workflows/check_fix_push.yml` 中 `GITHUB_REF_NAME` 的来源说明。
-- [ ] R1–R7 完成后再更新对应复核状态；不能仅凭静态审查将运行测试或 CI 标记为通过。
-- [x] 当前 Desktop Commander 设备均离线；本轮不声称完成本地终端执行。通过 GitHub Actions 验证的项目必须以实际运行 SHA 和状态记录；无法触发或未完成的检查继续标记未验证。
+- [x] 注释保全审查：已对比 PR 原始代码与当前代码；恢复 `scripts/updateReadMeMd.ts` 中统计正则、模板读取、占位符替换及完整 README 写入说明，并恢复 `.github/workflows/check_fix_push.yml` 中 `GITHUB_REF_NAME` 的来源说明；没有进行无授权的注释清理。
+- [x] R1–R7 已由实际 GitHub Actions 验证；本轮曾出现的测试夹具失败均在后续提交中修正，最终只记录 SHA `6292dc3` 上通过的结果。
+- [x] 当前 Desktop Commander 设备均离线；未声称完成本地终端执行。全部运行验证来自 GitHub Actions，按实际运行 SHA 与状态记录。
+
+
+### 最终 CI 与当前交付记录（2026-12-28）
+
+- [x] PR #33 最终代码 SHA：`6292dc3bd62add0dd445f58dde7e50f72f28c206`；PR run #368 [52224784222](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52224784222) 全部通过。
+- [x] 最终 PR E2E 输出：`Git Hook E2E passed: isolated install, real commit synchronization, and conflict rejection.`
+- [x] 最终回归测试：37 项通过、0 项失败、99 次断言；TypeScript 检查无错误；格式、Lint、工作区检查全部通过。
+- [x] Push run #448 [52224778552](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52224778552) 全部质量步骤通过；自动提交 / Push 步骤因无自动修复差异而 skipped。
+- [x] PR 保持 Open；未合并、未强推、未改写历史；等待本 Plan 终态提交再次触发检查。
+- [ ] Review 回复与回复 ID：待逐条发布并回填。
