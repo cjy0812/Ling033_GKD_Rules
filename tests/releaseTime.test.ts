@@ -134,14 +134,14 @@ const setPackageSchedule = async (
   const path = join(root, 'package.json');
   const pkg = JSON.parse(await readFile(path, 'utf8'));
   pkg.gkdRelease.schedule = schedule;
-  await writeFile(path, JSON.stringify(pkg, null, 2) + '\\n');
+  await writeFile(path, JSON.stringify(pkg, null, 2) + '\n');
 };
 
 const setPackageTimezone = async (root: string, timezone: string) => {
   const path = join(root, 'package.json');
   const pkg = JSON.parse(await readFile(path, 'utf8'));
   pkg.gkdRelease.timezone = timezone;
-  await writeFile(path, JSON.stringify(pkg, null, 2) + '\\n');
+  await writeFile(path, JSON.stringify(pkg, null, 2) + '\n');
 };
 
 const setPackageHour = async (root: string, hour: number) => {
@@ -522,10 +522,13 @@ describe('read-only schedule validation', () => {
 
   it('recovers from an invalid historical JSON schedule using a valid staged package', async () => {
     const { root } = await createProject();
-    const packagePath = join(root, 'package.json');
-    const invalidPackage = JSON.parse(await readFile(packagePath, 'utf8'));
-    invalidPackage.gkdRelease.schedule.hour = 99;
-    await writeFile(packagePath, JSON.stringify(invalidPackage, null, 2) + '\\n');
+    await setPackageSchedule(root, {
+      minute: 0,
+      hour: 99,
+      dayOfMonth: null,
+      month: null,
+      dayOfWeek: null,
+    });
     git(root, ['add', '--', 'package.json']);
     git(root, ['commit', '-m', 'test: record invalid historical schedule']);
 
@@ -570,7 +573,7 @@ describe('read-only schedule validation', () => {
     const workflowPath = join(root, '.github/workflows/build_release.yml');
     await writeFile(
       workflowPath,
-      ['name: release', 'on:', '  schedule: []', ''].join('\\n'),
+      ['name: release', 'on:', '  schedule: []', ''].join('\n'),
     );
     git(root, ['add', '--', '.github/workflows/build_release.yml']);
     git(root, ['commit', '-m', 'test: record invalid historical workflow']);
