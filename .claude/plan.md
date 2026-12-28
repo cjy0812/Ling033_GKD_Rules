@@ -441,7 +441,6 @@
 - [x] R1–R7 已由实际 GitHub Actions 验证；本轮曾出现的测试夹具失败均在后续提交中修正，最终只记录 SHA `6292dc3` 上通过的结果。
 - [x] 当前 Desktop Commander 设备均离线；未声称完成本地终端执行。全部运行验证来自 GitHub Actions，按实际运行 SHA 与状态记录。
 
-
 ### 最终 CI 与当前交付记录（2026-12-28）
 
 - [x] PR #33 最终代码 SHA：`6292dc3bd62add0dd445f58dde7e50f72f28c206`；PR run #368 [52224784222](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52224784222) 全部通过。
