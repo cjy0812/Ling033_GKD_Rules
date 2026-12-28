@@ -205,7 +205,7 @@ try {
     JSON.stringify(conflictedPackage, null, 2) + '\n',
   );
   const currentWorkflow = await readFile(workflowPath, 'utf8');
-  const conflictedCron = '16 6 12 6 2';
+  const conflictedCron = '17 7 12 6 2';
   await writeFile(
     workflowPath,
     currentWorkflow.replace(
