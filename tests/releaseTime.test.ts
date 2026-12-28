@@ -604,28 +604,28 @@ describe('read-only schedule validation', () => {
   });
 
   it('rejects offset-only timezones and accepts named IANA zones', async () => {
-    const { root: invalidPackageRoot } = await createProject({
-      timezone: '+01:00',
-    });
-    await expect(checkSchedule(invalidPackageRoot)).rejects.toThrow(
-      'Invalid release timezone',
-    );
+    for (const timezone of ['+01:00', '+01', '+0100', '-05']) {
+      const { root: invalidPackageRoot } = await createProject({ timezone });
+      await expect(checkSchedule(invalidPackageRoot)).rejects.toThrow(
+        'Invalid release timezone',
+      );
+
+      const { root: invalidWorkflowRoot } = await createProject();
+      await setWorkflow(invalidWorkflowRoot, '0 4 * * *', timezone);
+      git(invalidWorkflowRoot, [
+        'add',
+        '--',
+        '.github/workflows/build_release.yml',
+      ]);
+      await expect(syncStagedChanges(invalidWorkflowRoot)).rejects.toThrow(
+        'Invalid release timezone',
+      );
+    }
 
     const { root: validPackageRoot } = await createProject({
       timezone: 'Etc/GMT-1',
     });
     await expect(checkSchedule(validPackageRoot)).resolves.toBeUndefined();
-
-    const { root: invalidWorkflowRoot } = await createProject();
-    await setWorkflow(invalidWorkflowRoot, '0 4 * * *', '+01:00');
-    git(invalidWorkflowRoot, [
-      'add',
-      '--',
-      '.github/workflows/build_release.yml',
-    ]);
-    await expect(syncStagedChanges(invalidWorkflowRoot)).rejects.toThrow(
-      'Invalid release timezone',
-    );
   });
 
   it('skips unrelated staged files without changing schedules', async () => {
