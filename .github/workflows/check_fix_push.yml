@@ -56,6 +56,8 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # 将当前 HEAD 推送到触发本次工作流的远程分支；GITHUB_REF_NAME 是 GitHub Actions 提供的分支名。
+      # Push the current HEAD to the remote branch that triggered this workflow; GitHub Actions provides GITHUB_REF_NAME.
       # 禁用 pre-push，避免 CI 自己推送时再次运行完整 check；目标分支来自触发事件。
       # Disable pre-push to avoid rerunning the full check on CI's own push.
       - name: 推送修复后的代码
