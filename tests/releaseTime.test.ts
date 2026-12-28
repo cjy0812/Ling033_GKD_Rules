@@ -203,7 +203,11 @@ describe('staged Git Hook synchronization', () => {
     const caller = await createProject();
     const callerHeadBefore = git(caller.root, ['rev-parse', 'HEAD']);
     const callerTreeBefore = git(caller.root, ['write-tree']);
-    const callerConfigBefore = git(caller.root, ['config', '--local', '--list']);
+    const callerConfigBefore = git(caller.root, [
+      'config',
+      '--local',
+      '--list',
+    ]);
 
     // 模拟 linked worktree / Hook 向子进程传入的仓库定位环境。
     // Simulate repository variables exported by a linked worktree hook.
@@ -213,16 +217,18 @@ describe('staged Git Hook synchronization', () => {
     process.env.GIT_COMMON_DIR = join(caller.root, '.git');
     process.env.GIT_PREFIX = 'poisoned/';
 
-    const fixtureWorkflow = await withCleanGitRepositoryEnvironment(async () => {
-      const fixture = await createProject();
-      await setPackageHour(fixture.root, 5);
-      git(fixture.root, ['add', '--', 'package.json']);
-      await syncStagedChanges(fixture.root);
-      return git(fixture.root, [
-        'show',
-        ':.github/workflows/build_release.yml',
-      ]);
-    });
+    const fixtureWorkflow = await withCleanGitRepositoryEnvironment(
+      async () => {
+        const fixture = await createProject();
+        await setPackageHour(fixture.root, 5);
+        git(fixture.root, ['add', '--', 'package.json']);
+        await syncStagedChanges(fixture.root);
+        return git(fixture.root, [
+          'show',
+          ':.github/workflows/build_release.yml',
+        ]);
+      },
+    );
 
     expect(fixtureWorkflow).toContain("cron: '0 5 * * *'");
     const callerAfter = await withCleanGitRepositoryEnvironment(async () => ({
@@ -734,9 +740,7 @@ describe('README Schedule badge refresh', () => {
       'unstaged edits',
     );
     expect(await readFile(readmePath, 'utf8')).toBe(matchingUnstagedReadme);
-    expect(git(root, ['show', ':README.md'])).toContain(
-      '发布时间-04%3A00-red',
-    );
+    expect(git(root, ['show', ':README.md'])).toContain('发布时间-04%3A00-red');
   });
 
   it('allows unrelated unstaged README edits when index badges already match', async () => {
@@ -756,9 +760,7 @@ describe('README Schedule badge refresh', () => {
 
     await expect(syncStagedChangesAndRefresh(root)).resolves.toBe(true);
     expect(await readFile(readmePath, 'utf8')).toContain('manual note');
-    expect(git(root, ['show', ':README.md'])).toContain(
-      '发布时间-05%3A00-red',
-    );
+    expect(git(root, ['show', ':README.md'])).toContain('发布时间-05%3A00-red');
     expect(git(root, ['diff', '--', 'README.md'])).not.toBe('');
   });
 

@@ -209,12 +209,7 @@ try {
       "cron: '" + conflictedCron + "'",
     ),
   );
-  git(repoPath, [
-    'add',
-    '--',
-    'package.json',
-    workflowPath,
-  ]);
+  git(repoPath, ['add', '--', 'package.json', workflowPath]);
 
   const headBeforeConflict = git(repoPath, ['rev-parse', 'HEAD']);
   let conflictOutput = '';
