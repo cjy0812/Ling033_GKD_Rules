@@ -481,14 +481,14 @@
 ## 3. 验证结果
 
 - [x] PR Workflow run #392（`52247015049`）成功：
-  [查看运行记录](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52247015049)。
+      [查看运行记录](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52247015049)。
 - [x] 真实 Git Hook E2E：隔离安装、真实提交同步、冲突拒绝均通过。
 - [x] 大输入探针输出：`Large changed-file input probe passed.`
 - [x] 完整 Bun 测试：44 pass、0 fail；包含 releaseTime 与 E2E YAML helper 回归测试。
 - [x] TypeScript、订阅检查、release:check 及完整 `bun test` 通过。
 - [x] `bun fmt --check`、Lint 和工作区状态检查通过。
 - [x] Push Workflow run #465（`52247006445`）成功：
-  [查看运行记录](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52247006445)。
+      [查看运行记录](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52247006445)。
 - [x] Push Workflow 格式化 0 个文件；无自动修复差异，因此 Push 步骤 skipped。
 - [x] PR Workflow 和 Push Workflow 验证 SHA：`c66f41b2a7f674c8a82838489044fdbaa2510961`。
 - [ ] 尚未独立运行 `coderabbit review --agent`：连接的本地设备离线；CI 结果不替代该 CLI Review。
