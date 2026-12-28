@@ -324,9 +324,9 @@
 
 ### 审查基线与执行约束
 
-- [ ] 本轮 AI Review 原始审查基线为 `871290f68a4e8d2f8ba26ab2a62ba74f73cc41e8`；执行前 PR 当前 HEAD 为 `7b9e1d860cc6166230427355d977481f3d416433`。必须以当前分支代码复核，不将旧基线评论直接视为当前事实。
+- [ ] 本轮 AI Review 原始审查基线为 `871290f68a4e8d2f8ba26ab2a62ba74f73cc41e8`；本次正式执行基线更新为 PR HEAD `516f3b4b88a1c0246607ca77f0d3b1e55adbd4bb`（包含独立 Plan 提交）。必须以当前分支代码复核，不将旧基线评论直接视为当前事实。
 - [ ] 仅在现有 `docs/Template-fix` 分支追加提交；每次更新 ref 前核对预期 HEAD，使用非强制 fast-forward。
-- [ ] 不合并 PR、不强推、不发布 Review 评论、不 Resolve Review Thread。
+- [ ] 不合并 PR、不强推；修复和验证完成后，按用户授权逐条回复对应 Codex / CodeRabbit Review Thread，附提交与验证证据；不自动 Resolve Thread。
 - [ ] 所有修复先增加或更新可复现测试；不得把静态推断写成已验证的运行结果。
 - [ ] 本计划先独立提交；计划提交完成后才开始代码与测试修改。
 
@@ -382,13 +382,13 @@
 
 ### 实施顺序
 
-1. [ ] 本计划先独立提交并核验分支 HEAD。
+1. [x] 本计划已于 `516f3b4` 独立提交；本授权补充作为单独 Plan-only Commit 追加，并在代码修改前核验分支 HEAD。
 2. [ ] 复核当前源文件、测试辅助函数、Workflow 和已有测试命令。
 3. [ ] 按 R1–R7 逐项先写失败测试，再做最小实现。
 4. [ ] 运行相关 Bun 测试、完整 `bun run check`、真实 `bun run test:hook-e2e`、`bun fmt --check`、`bun lint`。
 5. [ ] 检查完整 diff、测试副作用、计划状态与提交署名。
 6. [ ] 追加带 `Co-authored-by: ChatGPT <noreply@openai.com>` 的提交并推送现有分支；使用 expected HEAD 做非强制更新。
-7. [ ] 核验最新 SHA、PR 文件清单和 CI 运行结果；不发布评论、不 Resolve、不合并。
+7. [ ] 核验最新 SHA、PR 文件清单和 CI 运行结果；随后逐条回复对应 Review 评论，不 Resolve、不合并。
 
 ### 当前执行记录
 
@@ -396,3 +396,14 @@
 - [x] 阅读 GitHub 上的通用 Code Review Skill（awesome-skills/code-review-skill，固定提交 `4850184`），采用先理解上下文、按风险优先、边界测试与具体验收的审查方法。
 - [ ] 计划独立提交及其 SHA：待执行。
 - [ ] 实施、验证与交付：尚未开始；不得提前标记完成。
+
+
+## 用户授权执行补充（2026-12-28）
+
+- [x] 用户已明确授权执行上方 R1–R7，要求先记录 Plan，再逐项补测试、最小修改、完整验证、追加 AI 署名提交并推送现有 PR 分支。
+- [x] 明确交付边界：PR #33 保持 Open；不合并、不强推、不改写历史；修复与验证完成后逐条回复对应 AI Review 评论，说明已处理并附证据，不擅自 Resolve。
+- [x] Plan 独立提交已存在（`516f3b4`）；本补充必须作为另一个 Plan-only Commit 写入，代码修改只能在该提交完成后开始。
+- [ ] 注释保全审查：对比 PR 原始代码与当前代码；恢复误删的有效注释，不进行无授权的注释清理。重点检查 `scripts/updateReadMeMd.ts` 中模板读取、占位符替换、README 写入及统计正则说明，以及 `.github/workflows/check_fix_push.yml` 中 `GITHUB_REF_NAME` 的来源说明。
+- [ ] R1–R7 完成后再更新对应复核状态；不能仅凭静态审查将运行测试或 CI 标记为通过。
+- [x] 当前 Desktop Commander 设备均离线；本轮不声称完成本地终端执行。通过 GitHub Actions 验证的项目必须以实际运行 SHA 和状态记录；无法触发或未完成的检查继续标记未验证。
+
