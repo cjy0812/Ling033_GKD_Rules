@@ -418,7 +418,6 @@
 - [x] Plan Markdown 的格式检查曾在 `23b4b26` 上因多余空行失败；Push Workflow 已通过纯格式提交 `c3a82dc` 修正。该提交没有代码变更。
 - [x] 格式化后的 Plan 提交在 PR Workflow run #373 [52225113383](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52225113383) 通过；当前分支后续提交在 PR run #374 [52225271303](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52225271303) 与 Push run #452 [52225267579](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52225267579) 均通过。
 
-
 ### Review 回复登记（2026-12-28）
 
 - [x] Codex E2E Schedule：原评论 `5068429737` → 回复 `5070375620`。
