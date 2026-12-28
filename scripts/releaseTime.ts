@@ -100,8 +100,15 @@ function validateTimezone(
   timezone: unknown,
 ): asserts timezone is string | null {
   if (timezone === null) return;
-  if (typeof timezone !== 'string' || timezone.length === 0) {
-    throw new Error('Invalid release timezone: ' + String(timezone));
+  if (
+    typeof timezone !== 'string' ||
+    timezone.length === 0 ||
+    /^[+-]\\d{2}:\\d{2}$/.test(timezone)
+  ) {
+    throw new Error(
+      'Invalid release timezone (expected a named IANA identifier): ' +
+        String(timezone),
+    );
   }
   try {
     new Intl.DateTimeFormat('en-US', { timeZone: timezone }).format(0);
@@ -429,9 +436,20 @@ export const syncStagedChanges = async (projectRoot = root) => {
     projectRoot,
     indexPackageSource,
   );
-  const previousConfig = headPackageSource
-    ? getReleaseConfigFromSource(projectRoot, headPackageSource)
-    : null;
+  // 历史 HEAD 可能来自绕过 Hook 的无效提交；只把历史解析失败视为“基线已变化”。
+  // A historical HEAD may contain invalid values from a bypassed hook; treat parse failures as a changed baseline.
+  let previousConfig: ReturnType<typeof getReleaseConfigFromSource> | null =
+    null;
+  if (headPackageSource !== null) {
+    try {
+      previousConfig = getReleaseConfigFromSource(
+        projectRoot,
+        headPackageSource,
+      );
+    } catch {
+      previousConfig = null;
+    }
+  }
 
   if (
     previousConfig &&
@@ -451,14 +469,23 @@ export const syncStagedChanges = async (projectRoot = root) => {
   }
 
   const packageChanged =
-    previousConfig === null ||
-    previousConfig.cron !== currentConfig.cron ||
-    previousConfig.timezone !== currentConfig.timezone;
+    previousConfig === null
+      ? headPackageSource !== indexPackageSource
+      : previousConfig.cron !== currentConfig.cron ||
+        previousConfig.timezone !== currentConfig.timezone;
 
   const currentWorkflowValues = getWorkflowValues(indexWorkflowSource);
-  const previousWorkflowValues = headWorkflowSource
-    ? getWorkflowValues(headWorkflowSource)
-    : null;
+  // 历史 Workflow 结构不合法时比较原始快照；当前 Index 仍必须通过完整解析。
+  // For an invalid historical workflow, compare raw snapshots; the current index must still parse strictly.
+  let previousWorkflowValues: ReturnType<typeof getWorkflowValues> | null =
+    null;
+  if (headWorkflowSource !== null) {
+    try {
+      previousWorkflowValues = getWorkflowValues(headWorkflowSource);
+    } catch {
+      previousWorkflowValues = null;
+    }
+  }
   const workflowKey = (values: { cron: string; timezone: unknown }) => {
     let cron = values.cron;
     try {
@@ -469,8 +496,10 @@ export const syncStagedChanges = async (projectRoot = root) => {
     return JSON.stringify({ cron, timezone: values.timezone });
   };
   const workflowChanged =
-    previousWorkflowValues === null ||
-    workflowKey(previousWorkflowValues) !== workflowKey(currentWorkflowValues);
+    previousWorkflowValues === null
+      ? headWorkflowSource !== indexWorkflowSource
+      : workflowKey(previousWorkflowValues) !==
+        workflowKey(currentWorkflowValues);
 
   if (!packageChanged && !workflowChanged) {
     console.log('No staged schedule changes; skipping synchronization.');
@@ -546,14 +575,24 @@ export const syncStagedChangesAndRefresh = async (projectRoot = root) => {
   }
   const config = getReleaseConfigFromSource(projectRoot, stagedPackageSource);
   const readmePath = resolve(projectRoot, 'README.md');
-  const readmeSource = await readFile(readmePath, 'utf8');
-  const { renderReleaseBadges } = await import('./updateReadMeMd');
-  const updatedReadme = renderReleaseBadges(readmeSource, config);
-
-  if (updatedReadme === readmeSource) return true;
-
   const indexReadme = readGitFile(projectRoot, ':README.md');
+  if (indexReadme === null) {
+    throw new Error('README.md is missing from the Git index.');
+  }
+
+  const { renderReleaseBadges } = await import('./updateReadMeMd');
+  const updatedIndexReadme = renderReleaseBadges(indexReadme, config);
+
+  // Index 中的徽章已正确时不检查工作区，允许保留与徽章无关的未暂存编辑。
+  // If indexed badges already match, leave unrelated unstaged worktree edits untouched.
+  if (updatedIndexReadme === indexReadme) return true;
+
+  // Index 徽章仍旧时，工作区必须与 Index 一致，不能让未暂存的手动徽章掩盖提交内容。
+  // If indexed badges are stale, require a clean target before writing to prevent unstaged edits masking the commit.
   await assertWorktreeMatchesIndex(projectRoot, 'README.md', indexReadme);
+  const readmeSource = await readFile(readmePath, 'utf8');
+  const updatedReadme = renderReleaseBadges(readmeSource, config);
+  await assertUnchanged(readmePath, readmeSource);
   await writeFile(readmePath, updatedReadme, 'utf8');
   runGit(projectRoot, ['add', '--', 'README.md']);
   console.log('Staged README Schedule badges updated.');
