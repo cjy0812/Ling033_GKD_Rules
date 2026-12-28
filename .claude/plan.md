@@ -364,8 +364,8 @@
 #### R5：拒绝纯 Offset 时区标识（CodeRabbit Minor）
 
 - [x] 明确项目使用命名时区标识，不将 Intl 接受任意 offset 视为符合约定。
-- [x] 拒绝 `+01:00` / `-hh:mm` 格式的纯 Offset 输入，同时保留 `Asia/Shanghai`、`Etc/GMT-1` 等命名标识。
-- [x] 测试覆盖 package JSON 只读检查、Workflow 暂存配置校验及合法命名时区；最终 37 项测试通过。
+- [x] 拒绝纯 Offset 形式 `+HH:MM`、`+HH`、`+HHMM`、`-HH`（测试实例包含 `+01:00`、`+01`、`+0100`、`-05`），同时保留 `Asia/Shanghai`、`Etc/GMT-1` 等命名 IANA 标识。
+- [x] 测试覆盖 package JSON 只读检查、Workflow 暂存配置校验及合法命名时区；最新验证为 37 项测试、105 次断言通过。
 
 #### R6：E2E 文件筛选包含 README Renderer（CodeRabbit Nitpick）
 
@@ -394,7 +394,7 @@
 - [x] 依据 Codex 与 CodeRabbit 评论完成初步核实，合并重复意见后形成以上 7 项。
 - [x] 阅读 GitHub 上的通用 Code Review Skill（awesome-skills/code-review-skill，固定提交 `4850184`），采用先理解上下文、按风险优先、边界测试与具体验收的审查方法。
 - [x] 独立 Plan 提交：`516f3b4`；授权补充：`8f6fe01`。
-- [x] R1–R7 代码 / 测试修复已提交并推送；最终代码验证 SHA：`6292dc3bd62add0dd445f58dde7e50f72f28c206`。
+- [x] R1–R7 代码 / 测试修复已提交并推送；最新最终代码 SHA：`c44d6e9e5125e79ec171cae1ff312eb9263163f7`。
 - [x] PR CI run 368 和 Push CI run 448 全部通过；PR E2E 明确报告真实安装、真实提交同步和冲突拒绝通过。
 - [x] 已发布 Codex / CodeRabbit Review 回复，所有 inline 回复及汇总评论均有 GitHub 返回 ID；保留原始 Review Thread，不 Resolve。
 
@@ -409,14 +409,15 @@
 
 ### 最终 CI 与当前交付记录（2026-12-28）
 
-- [x] PR #33 最终代码 SHA：`6292dc3bd62add0dd445f58dde7e50f72f28c206`；PR run #368 [52224784222](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52224784222) 全部通过。
+- [x] PR #33 最终代码 SHA：`c44d6e9e5125e79ec171cae1ff312eb9263163f7`；最新 PR run #378 [52225583547](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52225583547) 全部通过。
 - [x] 最终 PR E2E 输出：`Git Hook E2E passed: isolated install, real commit synchronization, and conflict rejection.`
-- [x] 最终回归测试：37 项通过、0 项失败、99 次断言；TypeScript 检查无错误；格式、Lint、工作区检查全部通过。
-- [x] Push run #448 [52224778552](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52224778552) 全部质量步骤通过；自动提交 / Push 步骤因无自动修复差异而 skipped。
+- [x] 最终回归测试：37 项通过、0 项失败、105 次断言；真实 Hook E2E、TypeScript、格式、Lint、工作区检查全部通过。
+- [x] 最新 Push run #455 [52225578130](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52225578130) 的自动修复后项目检查、37 项测试 / 105 次断言、格式和 Lint 全部通过；Push 步骤因无自动修复差异而 skipped。
 - [x] PR 保持 Open；未合并、未强推、未改写历史；已发布 7 条 inline 回复及 1 条 R6/R7 汇总评论；未 Resolve Review Thread。
 
 - [x] Plan Markdown 的格式检查曾在 `23b4b26` 与 `b68c7b1` 上因多余空行失败；Push Workflow 分别通过纯格式提交 `c3a82dc` 与 `ab457f0` 修正，这两笔提交仅调整文档格式。
 - [x] 格式化后的 Plan 提交在 PR Workflow run #373 [52225113383](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52225113383) 通过；当前分支后续提交在 PR run #374 [52225271303](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52225271303) 与 Push run #452 [52225267579](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52225267579) 均通过。
+- [x] 维护者后续追加 R5 timezone hardening 提交 `c44d6e9`，拒绝 `+HH:MM` / `+HH` / `+HHMM` / `-HH` 全部纯 Offset 形式；该最新 SHA 已通过 PR run #378 与 Push run #455。
 - [x] 最新 Push run #453 在 `b68c7b1` 上完成并推送格式修正；旧 PR run #375 因检查的是格式修正前 SHA 而在 `bun fmt --check` 失败，随后已由格式提交 `ab457f0` 纠正；下一人工提交用于对格式修正后的 HEAD 做最终完整复检。
 
 ### Review 回复登记（2026-12-28）
