@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { normalizeBaselineWorkflow } from './testGitHookE2EUtils';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -100,16 +101,10 @@ try {
     pkg.gkdRelease.workflowPath ?? '.github/workflows/build_release.yml';
   const workflowPath = join(repoPath, workflowRelativePath);
   const workflow = await readFile(workflowPath, 'utf8');
-  const baselineWorkflow = workflow
-    .replace(/cron:\s*['"][^'"]+['"]/, "cron: '" + baselineCron + "'")
-    .replace(
-      /timezone:\s*['"][^'"]+['"]/,
-      "timezone: '" + baselineTimezone + "'",
-    );
-  assert(
-    /cron:\s*['"]0 4 \* \* \*['"]/.test(baselineWorkflow) &&
-      /timezone:\s*['"]Asia\/Shanghai['"]/.test(baselineWorkflow),
-    'Could not normalize the disposable workflow schedule.',
+  const baselineWorkflow = normalizeBaselineWorkflow(
+    workflow,
+    baselineCron,
+    baselineTimezone,
   );
   await writeFile(workflowPath, baselineWorkflow);
 
