@@ -326,7 +326,7 @@
 
 - [x] 本轮 AI Review 原始审查基线为 `871290f68a4e8d2f8ba26ab2a62ba74f73cc41e8`；本次执行时以最新分支代码复核，代码修复及最终 CI 验证 SHA 为 `6292dc3bd62add0dd445f58dde7e50f72f28c206`。旧 Review 只作为发现来源，不直接当作当前代码事实。
 - [x] 仅在现有 `docs/Template-fix` 分支追加提交；每次写入前核对预期 HEAD，通过 GitHub Contents API 正常追加提交，未强推、未改写历史。
-- [x] PR #33 保持 Open；未合并、未强推、未改写历史。代码和 CI 验证完成后逐条回复 7 个 inline Review Thread，并为 R6/R7 补充汇总说明；不自动 Resolve Thread。
+- [x] PR #33 保持 Open；未合并、未强推、未改写历史；不发布任何 GitHub 评论、不 Resolve Review Thread.
 - [x] 所有功能修复均先增加或更新可复现测试；仅将 GitHub Actions 中实际运行的结果记为通过。
 - [x] 本计划先于代码修改独立提交；初始 Plan `516f3b4`，授权补充 Plan-only Commit `8f6fe01`。完成两次 Plan 提交后才开始代码与测试修改。
 
@@ -387,7 +387,7 @@
 4. [x] GitHub Actions 在 Bun 1.5.0 / Ubuntu 26.04 上验证：PR run [52224784222](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52224784222) 的真实 Git Hook E2E、37 项测试 / 99 次断言、TypeScript、格式、Lint、工作区状态全部通过；Push run [52224778552](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52224778552) 的自动修复后检查、37 项测试 / 99 次断言、格式、Lint 全部通过。Push 步骤 skipped（无自动修复差异），未将其记作实际推送。
 5. [x] 检查最终 PR diff、测试副作用和关键实现；恢复 README 生成及 GITHUB_REF_NAME 来源说明注释。
 6. [x] 修复提交均正常追加到 `docs/Template-fix`，带 `Co-authored-by: ChatGPT <noreply@openai.com>`；Push Workflow 正常运行，无强推或历史改写。
-7. [ ] 核验最终 PR HEAD、文件清单和 CI 后，逐条回复对应 Review 评论；不 Resolve、不合并。
+7. [x] 核验最终 PR HEAD、文件清单和 CI；不发布评论、不 Resolve、不合并。
 
 ### 当前执行记录
 
@@ -396,12 +396,12 @@
 - [x] 独立 Plan 提交：`516f3b4`；授权补充：`8f6fe01`。
 - [x] R1–R7 代码 / 测试修复已提交并推送；最终代码验证 SHA：`6292dc3bd62add0dd445f58dde7e50f72f28c206`。
 - [x] PR CI run 368 和 Push CI run 448 全部通过；PR E2E 明确报告真实安装、真实提交同步和冲突拒绝通过。
-- [ ] 对应 Codex / CodeRabbit Review 回复：本计划更新后发布，并核验回复 ID。
+- [x] 未发布 Codex / CodeRabbit Review 回复；按用户明确要求保留原始 Review Thread，不 Resolve.
 
 ## 用户授权执行补充（2026-12-28）
 
 - [x] 用户已明确授权执行上方 R1–R7，要求先记录 Plan，再逐项补测试、最小修改、完整验证、追加 AI 署名提交并推送现有 PR 分支。
-- [x] 明确交付边界：PR #33 保持 Open；不合并、不强推、不改写历史；修复与验证完成后逐条回复对应 AI Review 评论，说明已处理并附证据，不擅自 Resolve。
+- [x] 明确交付边界：PR #33 保持 Open；不合并、不强推、不改写历史、不发布任何 GitHub 评论、不 Resolve Review Thread.
 - [x] Plan 独立提交已存在（`516f3b4`）；本补充必须作为另一个 Plan-only Commit 写入，代码修改只能在该提交完成后开始。
 - [x] 注释保全审查：已对比 PR 原始代码与当前代码；恢复 `scripts/updateReadMeMd.ts` 中统计正则、模板读取、占位符替换及完整 README 写入说明，并恢复 `.github/workflows/check_fix_push.yml` 中 `GITHUB_REF_NAME` 的来源说明；没有进行无授权的注释清理。
 - [x] R1–R7 已由实际 GitHub Actions 验证；本轮曾出现的测试夹具失败均在后续提交中修正，最终只记录 SHA `6292dc3` 上通过的结果。
@@ -413,7 +413,7 @@
 - [x] 最终 PR E2E 输出：`Git Hook E2E passed: isolated install, real commit synchronization, and conflict rejection.`
 - [x] 最终回归测试：37 项通过、0 项失败、99 次断言；TypeScript 检查无错误；格式、Lint、工作区检查全部通过。
 - [x] Push run #448 [52224778552](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52224778552) 全部质量步骤通过；自动提交 / Push 步骤因无自动修复差异而 skipped。
-- [x] PR 保持 Open；未合并、未强推、未改写历史；等待本 Plan 终态提交再次触发检查。
-- [ ] Review 回复与回复 ID：待逐条发布并回填。
+- [x] PR 保持 Open；未合并、未强推、未改写历史；未发布评论、未 Resolve Review Thread.
+
 - [x] Plan Markdown 的格式检查曾在 `23b4b26` 上因多余空行失败；Push Workflow 已通过纯格式提交 `c3a82dc` 修正。该提交没有代码变更。
-- [ ] 在格式化后的人工后续提交上重新执行 PR / Push Workflow，完成最终 SHA 验收。
+- [x] 格式化后的 Plan 提交已在 PR Workflow run #373 [52225113383](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52225113383) 通过.
