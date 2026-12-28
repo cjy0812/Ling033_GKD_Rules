@@ -55,10 +55,8 @@ const getWorkflowPathFromSource = (
   const pkg = JSON.parse(packageSource) as {
     gkdRelease?: { workflowPath?: unknown };
   };
-  return resolveWorkflowPath(
-    projectRoot,
-    pkg.gkdRelease?.workflowPath,
-  ).workflowPath;
+  return resolveWorkflowPath(projectRoot, pkg.gkdRelease?.workflowPath)
+    .workflowPath;
 };
 
 const getReleaseConfigFromSource = (
@@ -459,11 +457,11 @@ const getRecoveryJournalPath = (projectRoot: string) =>
   );
 
 const getBlobHash = (projectRoot: string, path: string, content: string) =>
-  execFileSync(
-    'git',
-    ['hash-object', '--path=' + path, '--stdin'],
-    { cwd: projectRoot, encoding: 'utf8', input: content },
-  ).trim();
+  execFileSync('git', ['hash-object', '--path=' + path, '--stdin'], {
+    cwd: projectRoot,
+    encoding: 'utf8',
+    input: content,
+  }).trim();
 
 const getIndexBlobHash = (projectRoot: string, path: string) =>
   runGit(projectRoot, ['rev-parse', '--verify', ':' + path]);
@@ -484,7 +482,9 @@ const readRecoveryJournal = async (
           typeof entry.generatedBlob !== 'string',
       )
     ) {
-      throw new Error('Invalid Git Hook recovery journal; refusing to continue.');
+      throw new Error(
+        'Invalid Git Hook recovery journal; refusing to continue.',
+      );
     }
     return journal;
   } catch (error) {
@@ -530,7 +530,11 @@ const persistRecoveryJournal = async (
     entries.set(update.path, {
       path: update.path,
       indexBlob: getBlobHash(projectRoot, update.path, update.indexSource),
-      generatedBlob: getBlobHash(projectRoot, update.path, update.updatedSource),
+      generatedBlob: getBlobHash(
+        projectRoot,
+        update.path,
+        update.updatedSource,
+      ),
     });
   }
 
@@ -665,9 +669,7 @@ const prepareStagedSyncPlan = async (
   };
   const configuredPath = stagedPackage.gkdRelease?.workflowPath;
   const workflowPath =
-    typeof configuredPath === 'string'
-      ? configuredPath
-      : defaultWorkflowPath;
+    typeof configuredPath === 'string' ? configuredPath : defaultWorkflowPath;
   const stagedConfigPaths = runGit(projectRoot, [
     'diff',
     '--cached',
@@ -859,7 +861,9 @@ export const syncStagedChangesAndRefresh = async (projectRoot = root) => {
   const plan = await prepareStagedSyncPlan(projectRoot);
   if (!plan.changed) return false;
   if (plan.config === null) {
-    throw new Error('Missing effective release configuration for synchronization.');
+    throw new Error(
+      'Missing effective release configuration for synchronization.',
+    );
   }
 
   const readmePath = resolve(projectRoot, 'README.md');
@@ -905,9 +909,7 @@ export const syncStagedChangesAndRefresh = async (projectRoot = root) => {
   // README 与 counterpart 均已完成预检；现在记录可恢复输出，再写入和精确暂存。
   // All outputs are preflighted; journal recovery data before the first write or index update.
   const recoveryUpdates =
-    readmeUpdate === null
-      ? plan.updates
-      : [...plan.updates, readmeUpdate];
+    readmeUpdate === null ? plan.updates : [...plan.updates, readmeUpdate];
   await persistRecoveryJournal(projectRoot, recoveryUpdates);
   try {
     for (const update of plan.updates) {

@@ -23,7 +23,9 @@ describe('Git Hook E2E baseline workflow normalization', () => {
     ].join('\n');
 
     expect(
-      getScheduleValues(normalizeBaselineWorkflow(source, '0 4 * * *', 'Asia/Shanghai')),
+      getScheduleValues(
+        normalizeBaselineWorkflow(source, '0 4 * * *', 'Asia/Shanghai'),
+      ),
     ).toEqual({ cron: '0 4 * * *', timezone: 'Asia/Shanghai' });
   });
 
@@ -38,7 +40,9 @@ describe('Git Hook E2E baseline workflow normalization', () => {
     ].join('\n');
 
     expect(
-      getScheduleValues(normalizeBaselineWorkflow(source, '0 4 * * *', 'Asia/Shanghai')),
+      getScheduleValues(
+        normalizeBaselineWorkflow(source, '0 4 * * *', 'Asia/Shanghai'),
+      ),
     ).toEqual({ cron: '0 4 * * *', timezone: 'Asia/Shanghai' });
   });
 
@@ -52,7 +56,9 @@ describe('Git Hook E2E baseline workflow normalization', () => {
     ].join('\n');
 
     expect(
-      getScheduleValues(normalizeBaselineWorkflow(source, '0 4 * * *', 'Asia/Shanghai')),
+      getScheduleValues(
+        normalizeBaselineWorkflow(source, '0 4 * * *', 'Asia/Shanghai'),
+      ),
     ).toEqual({ cron: '0 4 * * *', timezone: 'Asia/Shanghai' });
   });
 });

@@ -84,9 +84,7 @@ const writeRecoveryJournal = async (
     '--git-path',
     'release-schedule-hook-recovery.json',
   ]);
-  const journalPath = isAbsolute(gitPath)
-    ? gitPath
-    : resolve(root, gitPath);
+  const journalPath = isAbsolute(gitPath) ? gitPath : resolve(root, gitPath);
   await writeFile(
     journalPath,
     JSON.stringify(
@@ -586,10 +584,7 @@ describe('read-only schedule validation', () => {
       join(root, '.github/workflows/build_release.yml'),
       'utf8',
     );
-    const alternatePath = join(
-      root,
-      '.github/workflows/alternate_release.yml',
-    );
+    const alternatePath = join(root, '.github/workflows/alternate_release.yml');
     await writeFile(alternatePath, originalWorkflow);
     git(root, ['add', '--', '.github/workflows/alternate_release.yml']);
     git(root, ['commit', '-m', 'test: add alternate release workflow']);
@@ -623,9 +618,7 @@ describe('read-only schedule validation', () => {
     expect(
       git(root, ['show', ':.github/workflows/alternate_release.yml']),
     ).toBe(stagedAlternateBefore);
-    expect(await readFile(alternatePath, 'utf8')).toBe(
-      worktreeAlternateBefore,
-    );
+    expect(await readFile(alternatePath, 'utf8')).toBe(worktreeAlternateBefore);
   });
 
   it('recovers from an invalid historical JSON timezone using a valid staged package', async () => {
@@ -859,12 +852,12 @@ describe('README Schedule badge refresh', () => {
     await writeRecoveryJournal(root, workflowPath, generatedWorkflow);
 
     await expect(syncStagedChangesAndRefresh(root)).resolves.toBe(true);
-    expect(
-      git(root, ['show', ':.github/workflows/build_release.yml']),
-    ).toBe(generatedWorkflow.trimEnd());
-    expect(git(root, ['diff', '--', '.github/workflows/build_release.yml'])).toBe(
-      '',
+    expect(git(root, ['show', ':.github/workflows/build_release.yml'])).toBe(
+      generatedWorkflow.trimEnd(),
     );
+    expect(
+      git(root, ['diff', '--', '.github/workflows/build_release.yml']),
+    ).toBe('');
     expect(git(root, ['show', ':README.md'])).toContain('发布时间-05%3A00-red');
   });
 
@@ -912,9 +905,9 @@ describe('README Schedule badge refresh', () => {
 
     expect(await readFile(readmePath, 'utf8')).toBe(readmeBefore);
     expect(git(root, ['diff', '--', 'README.md'])).not.toBe('');
-    expect(
-      git(root, ['show', ':.github/workflows/build_release.yml']),
-    ).toBe(stagedWorkflowBefore);
+    expect(git(root, ['show', ':.github/workflows/build_release.yml'])).toBe(
+      stagedWorkflowBefore,
+    );
     expect(await readFile(workflowPath, 'utf8')).toBe(worktreeWorkflowBefore);
   });
 
