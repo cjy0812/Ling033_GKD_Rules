@@ -39,7 +39,7 @@ jobs:
             exit 1
           fi
 
-          if printf '%s\n' "$changed_files" | grep -Eq "$hook_e2e_pattern"; then
+          if grep -Eq "$hook_e2e_pattern" <<< "$changed_files"; then
             echo "run=true" >> "$GITHUB_OUTPUT"
             echo "Git Hook integration files changed; E2E will run."
           else

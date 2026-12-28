@@ -7,7 +7,7 @@ import {
 import { execFileSync } from 'node:child_process';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { isAbsolute, join, resolve } from 'node:path';
 import {
   assertUnchanged,
   checkSchedule,
@@ -65,6 +65,40 @@ const withCleanGitRepositoryEnvironment = async <T>(
 
 const git = (cwd: string, args: string[]) =>
   execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+
+// 模拟 Hook 在完整写入文件后、更新 Index 前被中断时留下的 Git 元数据日志。
+// Create the Git metadata journal left when a Hook is interrupted after writing its complete output.
+const writeRecoveryJournal = async (
+  root: string,
+  path: string,
+  generatedSource: string,
+) => {
+  const indexBlob = git(root, ['rev-parse', '--verify', ':' + path]);
+  const generatedBlob = execFileSync(
+    'git',
+    ['hash-object', '--path=' + path, '--stdin'],
+    { cwd: root, encoding: 'utf8', input: generatedSource },
+  ).trim();
+  const gitPath = git(root, [
+    'rev-parse',
+    '--git-path',
+    'release-schedule-hook-recovery.json',
+  ]);
+  const journalPath = isAbsolute(gitPath)
+    ? gitPath
+    : resolve(root, gitPath);
+  await writeFile(
+    journalPath,
+    JSON.stringify(
+      {
+        version: 1,
+        entries: [{ path, indexBlob, generatedBlob }],
+      },
+      null,
+      2,
+    ) + '\n',
+  );
+};
 
 const createProject = async (options?: {
   packageHour?: number;
@@ -820,10 +854,9 @@ describe('README Schedule badge refresh', () => {
     // Simulate the complete counterpart write succeeding before its index update.
     // 模拟 Hook 已写完生成文件、但尚未更新 Index 时中断。
     await setWorkflow(root, '0 5 * * *');
-    const generatedWorkflow = await readFile(
-      join(root, '.github/workflows/build_release.yml'),
-      'utf8',
-    );
+    const workflowPath = '.github/workflows/build_release.yml';
+    const generatedWorkflow = await readFile(join(root, workflowPath), 'utf8');
+    await writeRecoveryJournal(root, workflowPath, generatedWorkflow);
 
     await expect(syncStagedChangesAndRefresh(root)).resolves.toBe(true);
     expect(
@@ -849,6 +882,7 @@ describe('README Schedule badge refresh', () => {
       '发布时间-05%3A00-red',
     );
     await writeFile(readmePath, generatedReadme);
+    await writeRecoveryJournal(root, 'README.md', generatedReadme);
 
     await expect(syncStagedChangesAndRefresh(root)).resolves.toBe(true);
     expect(git(root, ['show', ':README.md'])).toBe(generatedReadme.trimEnd());

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { isMap, isSeq, parseDocument } from 'yaml';
 
@@ -429,14 +429,128 @@ type PreparedFileUpdate = {
   updatedSource: string;
 };
 
+type RecoveryJournalEntry = {
+  path: string;
+  indexBlob: string;
+  generatedBlob: string;
+};
+
+type RecoveryJournal = {
+  version: 1;
+  entries: RecoveryJournalEntry[];
+};
+
 type StagedSyncPlan = {
   changed: boolean;
   config: ReturnType<typeof getReleaseConfigFromSource> | null;
   updates: PreparedFileUpdate[];
 };
 
-// 先准备目标文件快照；允许识别上次 Hook 已完整生成但尚未暂存的内容。
-// Prepare a target snapshot and recognize a complete generated file left by an interrupted Hook run.
+// 将恢复日志放在 Git 元数据目录中，不进入维护者的提交内容。
+// Keep recovery state in Git metadata, never in the maintainer's commit.
+const getRecoveryJournalPath = (projectRoot: string) =>
+  resolve(
+    projectRoot,
+    runGit(projectRoot, [
+      'rev-parse',
+      '--git-path',
+      'release-schedule-hook-recovery.json',
+    ]),
+  );
+
+const getBlobHash = (projectRoot: string, path: string, content: string) =>
+  execFileSync(
+    'git',
+    ['hash-object', '--path=' + path, '--stdin'],
+    { cwd: projectRoot, encoding: 'utf8', input: content },
+  ).trim();
+
+const getIndexBlobHash = (projectRoot: string, path: string) =>
+  runGit(projectRoot, ['rev-parse', '--verify', ':' + path]);
+
+const readRecoveryJournal = async (
+  projectRoot: string,
+): Promise<RecoveryJournal | null> => {
+  try {
+    const source = await readFile(getRecoveryJournalPath(projectRoot), 'utf8');
+    const journal = JSON.parse(source) as RecoveryJournal;
+    if (
+      journal.version !== 1 ||
+      !Array.isArray(journal.entries) ||
+      journal.entries.some(
+        (entry) =>
+          typeof entry.path !== 'string' ||
+          typeof entry.indexBlob !== 'string' ||
+          typeof entry.generatedBlob !== 'string',
+      )
+    ) {
+      throw new Error('Invalid Git Hook recovery journal; refusing to continue.');
+    }
+    return journal;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw error;
+  }
+};
+
+// 只接受与日志中 Index 前态 / 生成 Blob 完全吻合的遗留内容。
+// Accept leftover output only when both its expected pre-index and generated blob match the journal.
+const isRecoverableGeneratedFile = async (
+  projectRoot: string,
+  path: string,
+  indexSource: string,
+  worktreeSource: string,
+  updatedSource: string,
+) => {
+  const journal = await readRecoveryJournal(projectRoot);
+  const entry = journal?.entries.find((candidate) => candidate.path === path);
+  if (!entry) return false;
+
+  const indexBlob = getIndexBlobHash(projectRoot, path);
+  return (
+    entry.indexBlob === getBlobHash(projectRoot, path, indexSource) &&
+    entry.generatedBlob === getBlobHash(projectRoot, path, updatedSource) &&
+    (indexBlob === entry.indexBlob || indexBlob === entry.generatedBlob) &&
+    getBlobHash(projectRoot, path, worktreeSource) === entry.generatedBlob
+  );
+};
+
+// 在首次写入前记录所有输出；若 Hook 中断，下一次只能恢复这些精确 Blob。
+// Persist expected blobs before writes so an interrupted Hook can recover only those outputs.
+const persistRecoveryJournal = async (
+  projectRoot: string,
+  updates: PreparedFileUpdate[],
+) => {
+  if (updates.length === 0) return;
+  const existing = await readRecoveryJournal(projectRoot);
+  const entries = new Map(
+    (existing?.entries ?? []).map((entry) => [entry.path, entry]),
+  );
+  for (const update of updates) {
+    entries.set(update.path, {
+      path: update.path,
+      indexBlob: getBlobHash(projectRoot, update.path, update.indexSource),
+      generatedBlob: getBlobHash(projectRoot, update.path, update.updatedSource),
+    });
+  }
+
+  const journalPath = getRecoveryJournalPath(projectRoot);
+  const tempPath = journalPath + '.' + process.pid + '.tmp';
+  await writeFile(
+    tempPath,
+    JSON.stringify({ version: 1, entries: [...entries.values()] }, null, 2) +
+      '\n',
+    'utf8',
+  );
+  await rename(tempPath, journalPath);
+};
+
+const clearRecoveryJournal = async (projectRoot: string) => {
+  await rm(getRecoveryJournalPath(projectRoot), { force: true });
+};
+
+// 先准备目标文件快照；仅恢复有 Git 元数据日志证明的 Hook 生成内容。
+// Prepare target snapshots; recover generated content only when the Git metadata journal proves its origin.
 const prepareFileUpdate = async (
   projectRoot: string,
   path: string,
@@ -444,8 +558,19 @@ const prepareFileUpdate = async (
   updatedSource: string,
 ): Promise<PreparedFileUpdate> => {
   const worktreeSource = await readFile(resolve(projectRoot, path), 'utf8');
-  if (worktreeSource !== updatedSource) {
-    await assertWorktreeMatchesIndex(projectRoot, path, indexSource);
+  if (worktreeSource !== indexSource) {
+    const recoverable =
+      worktreeSource === updatedSource &&
+      (await isRecoverableGeneratedFile(
+        projectRoot,
+        path,
+        indexSource,
+        worktreeSource,
+        updatedSource,
+      ));
+    if (!recoverable) {
+      await assertWorktreeMatchesIndex(projectRoot, path, indexSource);
+    }
   }
   return { path, indexSource, worktreeSource, updatedSource };
 };
@@ -499,8 +624,15 @@ const applyPreparedFileUpdate = async (
   }
 
   if (currentSource !== update.updatedSource) {
-    await assertUnchanged(path, update.worktreeSource);
-    await writeFile(path, update.updatedSource, 'utf8');
+    const tempPath = path + '.gkd-release-sync-' + process.pid + '.tmp';
+    try {
+      await writeFile(tempPath, update.updatedSource, 'utf8');
+      await assertUnchanged(path, update.worktreeSource);
+      await rename(tempPath, path);
+    } catch (error) {
+      await rm(tempPath, { force: true });
+      throw error;
+    }
   }
 
   // 只暂存预先计算的内容，工作区后续出现的编辑不会被纳入 Index。
@@ -707,10 +839,18 @@ const prepareStagedSyncPlan = async (
 export const syncStagedChanges = async (projectRoot = root) => {
   const plan = await prepareStagedSyncPlan(projectRoot);
   if (!plan.changed) return false;
-  for (const update of plan.updates) {
-    await applyPreparedFileUpdate(projectRoot, update);
+  await persistRecoveryJournal(projectRoot, plan.updates);
+  try {
+    for (const update of plan.updates) {
+      await applyPreparedFileUpdate(projectRoot, update);
+    }
+    await clearRecoveryJournal(projectRoot);
+    return true;
+  } catch (error) {
+    // Keep the journal so the next Hook run can verify and recover exact generated output.
+    // 保留日志供下一次 Hook 核验并恢复完全一致的生成内容。
+    throw error;
   }
-  return true;
 };
 
 // 先完成所有目标文件与 README 的检查，再开始任何写入或 Index 更新。
@@ -738,10 +878,21 @@ export const syncStagedChangesAndRefresh = async (projectRoot = root) => {
     // 同一个 README 快照既用于 Index 比较，也用于渲染，避免检查后重新读取不同内容。
     // Compare and render from the same single README snapshot.
     const readmeSource = await readFile(readmePath, 'utf8');
-    if (readmeSource !== indexReadme && readmeSource !== updatedIndexReadme) {
-      throw new Error(
-        'README.md has unstaged edits; stage or resolve them before schedule synchronization.',
-      );
+    if (readmeSource !== indexReadme) {
+      const recoverable =
+        readmeSource === updatedIndexReadme &&
+        (await isRecoverableGeneratedFile(
+          projectRoot,
+          'README.md',
+          indexReadme,
+          readmeSource,
+          updatedIndexReadme,
+        ));
+      if (!recoverable) {
+        throw new Error(
+          'README.md has unstaged edits; stage or resolve them before schedule synchronization.',
+        );
+      }
     }
     readmeUpdate = {
       path: 'README.md',
@@ -751,15 +902,27 @@ export const syncStagedChangesAndRefresh = async (projectRoot = root) => {
     };
   }
 
-  // README 与 counterpart 均已完成预检；现在才写入和精确暂存生成内容。
-  // All outputs are preflighted; now write and stage only the generated blobs.
-  for (const update of plan.updates) {
-    await applyPreparedFileUpdate(projectRoot, update);
+  // README 与 counterpart 均已完成预检；现在记录可恢复输出，再写入和精确暂存。
+  // All outputs are preflighted; journal recovery data before the first write or index update.
+  const recoveryUpdates =
+    readmeUpdate === null
+      ? plan.updates
+      : [...plan.updates, readmeUpdate];
+  await persistRecoveryJournal(projectRoot, recoveryUpdates);
+  try {
+    for (const update of plan.updates) {
+      await applyPreparedFileUpdate(projectRoot, update);
+    }
+    if (readmeUpdate !== null) {
+      await applyPreparedFileUpdate(projectRoot, readmeUpdate);
+    }
+    await clearRecoveryJournal(projectRoot);
+    return true;
+  } catch (error) {
+    // Keep the journal so the next Hook run can verify and recover exact generated output.
+    // 保留日志供下一次 Hook 核验并恢复完全一致的生成内容。
+    throw error;
   }
-  if (readmeUpdate !== null) {
-    await applyPreparedFileUpdate(projectRoot, readmeUpdate);
-  }
-  return true;
 };
 
 // --check 只读校验；默认命令保持 JSON -> YAML，兼容原有 release:sync。
