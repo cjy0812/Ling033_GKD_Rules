@@ -458,7 +458,7 @@ const stageExactFileContent = (
   content: string,
 ) => {
   const indexEntry = runGit(projectRoot, ['ls-files', '--stage', '--', path]);
-  const mode = indexEntry.match(/^(\\d+)/)?.[1];
+  const mode = indexEntry.match(/^(\d+)/)?.[1];
   if (!mode) {
     throw new Error('Cannot determine the Git index mode for: ' + path);
   }
@@ -668,7 +668,13 @@ const prepareStagedSyncPlan = async (
 
   const parsedWorkflow = parseCronExpression(currentWorkflowValues.cron);
   validateTimezone(currentWorkflowValues.timezone);
-  const schedule = parsedWorkflow.schedule as ReleaseSchedule;
+  const schedule: Required<ReleaseSchedule> = {
+    minute: parsedWorkflow.schedule.minute ?? null,
+    hour: parsedWorkflow.schedule.hour ?? null,
+    dayOfMonth: parsedWorkflow.schedule.dayOfMonth ?? null,
+    month: parsedWorkflow.schedule.month ?? null,
+    dayOfWeek: parsedWorkflow.schedule.dayOfWeek ?? null,
+  };
   const updatedPackage = updatePackageSource(
     indexPackageSource,
     schedule,
