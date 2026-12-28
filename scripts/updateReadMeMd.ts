@@ -1,7 +1,7 @@
 import { formatReleaseTime, getReleaseConfig } from './releaseTime';
 
-// 使用脚本所在目录定位项目文件，避免依赖执行命令时的工作目录。
-// Resolve project files from this script instead of the current shell directory.
+// 让 CLI 与 Git Hook 从同一仓库根目录读取文件，不受调用者当前目录影响。
+// Keep CLI and Git Hook paths anchored to the repository, not the caller's cwd.
 const root = import.meta.dir + '/..';
 
 // Shields 将消息中的连字符解释为字段分隔符，使用双连字符转义。
@@ -9,8 +9,8 @@ const root = import.meta.dir + '/..';
 export const encodeBadgeValue = (value: string) =>
   encodeURIComponent(value).replaceAll('-', '--');
 
-// 仅替换根 README 的两个 Schedule 徽章，保留其他生成内容。
-// Update only the two Schedule badges and preserve the rest of README.
+// pre-commit 只需反映 Schedule 配置；局部替换可避免重跑订阅构建或覆盖 README 其他内容。
+// pre-commit only needs fresh schedule badges; avoid rebuilding subscriptions or replacing unrelated README content.
 export const renderReleaseBadges = (
   source: string,
   releaseConfig: Awaited<ReturnType<typeof getReleaseConfig>>,
@@ -50,8 +50,8 @@ export const renderReleaseBadges = (
   );
 };
 
-// 从构建产物 README 中提取统计数据和版本号。
-// Read generated statistics and version from the build artifact README.
+// 完整 README 的统计值来自订阅构建产物；Template.md 才是根 README 的内容源。
+// Full README statistics come from build output; Template.md remains the root README source.
 const parseReadMeMd = async () => {
   const readmeContent = await Bun.file(root + '/dist/README.md').text();
 
@@ -68,8 +68,8 @@ const parseReadMeMd = async () => {
   return { APP_SIZE, GROUP_SIZE, GLOBALGROUP_SIZE, VERSION };
 };
 
-// 从统一配置源渲染发布时间，避免再次解析生成后的 Workflow。
-// Render release details from the single config source, not from generated YAML.
+// 完整生成路径：用 Template.md 替换统计、版本和发布配置占位符，再整体写入根 README。
+// Full generation renders Template.md placeholders, then writes the complete root README.
 export const updateReadMeMd = async () => {
   const [{ APP_SIZE, GROUP_SIZE, GLOBALGROUP_SIZE, VERSION }, releaseConfig] =
     await Promise.all([parseReadMeMd(), getReleaseConfig()]);
@@ -96,10 +96,11 @@ export const updateReadMeMd = async () => {
       encodeURI(releaseConfig.workflowPath),
     );
 
-  // 豁免规则
+  // 代码示例中的花括号可能是普通文本，不应被误判为未替换的模板变量。
+  // Ignore braces inside code examples when checking unresolved template placeholders.
   const stripped = readMeMdText
-    .replace(/```[\s\S]*?```/g, '') // fenced code blocks
-    .replace(/`[^`]*`/g, ''); // inline code
+    .replace(/```[\s\S]*?```/g, '')
+    .replace(/`[^`]*`/g, '');
 
   // 未替换的模板变量应立即报错，避免生成不完整 README。
   // Fail fast if any template placeholder remains unresolved.
@@ -111,8 +112,8 @@ export const updateReadMeMd = async () => {
   await Bun.write(readmeMdPath, readMeMdText);
 };
 
-// 允许 CI 在同步完成后单独刷新 README，不必重跑完整订阅构建。
-// Let CI refresh badges without rerunning the full subscription build.
+// 直接执行脚本时走完整模板生成；Git Hook 则导入 renderReleaseBadges 做徽章级更新。
+// CLI runs full template generation; Git Hooks import renderReleaseBadges for badge-only updates.
 if (import.meta.main) {
   await updateReadMeMd();
 }
