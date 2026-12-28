@@ -310,10 +310,10 @@
 1. [x] 先将本计划写入仓库，再开始代码修改。
 2. [x] 修改 package.json、Push Workflow 与 README 生成脚本注释。
 3. [x] 检查差异，确认 Template 占位符和完整 README 生成路径未被改变；未修改 Template.md、README.md 或完整生成逻辑。
-4. [ ] 运行 `bun run check`、`bun fmt --check`、`bun lint`；并验证 Hook E2E 与相关测试。
-5. [ ] 追加 `Co-authored-by: ChatGPT <noreply@openai.com>` 署名提交，非强制 fast-forward 推送至现有 PR 分支。
+4. [x] PR Workflow run [52220485846](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52220485846) 通过：真实 Git Hook E2E、`bun run check`（29 项测试 / 75 次断言）、`bun fmt --check`、`bun lint` 与工作区检查全部成功。首轮格式检查仅因本计划 Markdown 空行格式失败；修正后在本次 run 通过。
+5. [x] 代码变更提交均追加 `Co-authored-by: ChatGPT <noreply@openai.com>`，正常追加至现有 `docs/Template-fix` 分支；未强制更新。
 
 ### 验收记录
 
-- [ ] 记录每项命令的真实执行结果；无法执行的项目明确标记为未验证，不以静态检查或 CI 计划代替通过证据。
-- [ ] 推送后核对 PR head、变更文件和 CI 状态。
+- [x] 通过 PR Workflow run 52220485846 验证项目检查、格式、Lint 与真实 Hook E2E；通过 Push Workflow run [52220479513](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52220479513) 验证自动修复后的项目检查、格式与 Lint。
+- [x] 推送后复核最新分支提交及 PR/Push Workflow 状态；PR 保持 Open，未合并、未发布评论、未 Resolve Review Thread、未改写历史。
