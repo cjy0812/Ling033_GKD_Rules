@@ -135,7 +135,12 @@ try {
   git(repoPath, ['add', '--', 'package.json', workflowPath, 'README.md']);
   run(
     'git',
-    ['commit', '--allow-empty', '-m', 'test(e2e): normalize disposable schedule baseline'],
+    [
+      'commit',
+      '--allow-empty',
+      '-m',
+      'test(e2e): normalize disposable schedule baseline',
+    ],
     repoPath,
   );
 
