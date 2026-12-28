@@ -588,7 +588,7 @@ describe('read-only schedule validation', () => {
         "      timezone: 'UTC'",
         '  workflow_dispatch:',
         '',
-      ].join('\\n'),
+      ].join('\n'),
     );
     git(root, ['add', '--', '.github/workflows/build_release.yml']);
     await expect(syncStagedChanges(root)).resolves.toBe(true);
