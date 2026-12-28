@@ -293,12 +293,12 @@
 - [x] 不处理真实 Git Hook 端到端演练；该项留待单独讨论。
 - [x] 分别回复两个 P2 Review Thread，并在验证完成后 Resolve；两个 Thread 均已确认进入 Resolved 状态。
 
-
 ---
 
 ## PR #33 本轮 Review 修复计划（2026-12-28）
 
 ### 目标与范围
+
 - [ ] 删除 Push Workflow 自动修复前的重复 `bun run check`；保留自动修复后的完整质量门禁。
 - [ ] 为 README 生成与 Schedule 徽章增量刷新补充设计意图注释，删除只复述代码动作的注释；明确完整生成依赖 `Template.md`、`dist/README.md`，Hook 增量刷新只改两个徽章，避免无关构建。
 - [ ] 新增 `release:check` package script，并由聚合 `check` 调用；保留 `release:sync` 的 JSON → Workflow 同步职责。
@@ -306,6 +306,7 @@
 - [ ] 不处理其他未授权 Review 线程，不发布评论、不 Resolve、不合并、不改写历史。
 
 ### 实施顺序
+
 1. [x] 先将本计划写入仓库，再开始代码修改。
 2. [ ] 修改 package.json、Push Workflow 与 README 生成脚本注释。
 3. [ ] 检查差异，确认 Template 占位符和完整 README 生成路径未被改变。
@@ -313,5 +314,6 @@
 5. [ ] 追加 `Co-authored-by: ChatGPT <noreply@openai.com>` 署名提交，非强制 fast-forward 推送至现有 PR 分支。
 
 ### 验收记录
+
 - [ ] 记录每项命令的真实执行结果；无法执行的项目明确标记为未验证，不以静态检查或 CI 计划代替通过证据。
 - [ ] 推送后核对 PR head、变更文件和 CI 状态。
