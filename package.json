@@ -21,13 +21,14 @@
     "timezone": "Asia/Shanghai"
   },
   "scripts": {
-    "check": "bun check --no-script && bun ./scripts/check.ts && bun ./scripts/releaseTime.ts --check && bun test",
+    "check": "bun check --no-script && bun ./scripts/check.ts && bun run release:check && bun test",
     "build": "bun check --no-script && bun ./scripts/build.ts",
     "lint:fix": "bun lint --fix --fix-suggestions",
     "prepare": "simple-git-hooks",
     "release:sync": "bun ./scripts/releaseTime.ts",
     "test": "bun test",
-    "test:hook-e2e": "bun ./scripts/testGitHookE2E.ts"
+    "test:hook-e2e": "bun ./scripts/testGitHookE2E.ts",
+    "release:check": "bun ./scripts/releaseTime.ts --check"
   },
   "publishConfig": {
     "access": "public",
