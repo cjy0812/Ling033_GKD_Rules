@@ -90,6 +90,7 @@ const writeRecoveryJournal = async (
     JSON.stringify(
       {
         version: 1,
+        head: git(root, ['rev-parse', 'HEAD']),
         entries: [{ path, indexBlob, generatedBlob }],
       },
       null,
@@ -859,6 +860,38 @@ describe('README Schedule badge refresh', () => {
       git(root, ['diff', '--', '.github/workflows/build_release.yml']),
     ).toBe('');
     expect(git(root, ['show', ':README.md'])).toContain('发布时间-05%3A00-red');
+  });
+
+  it('does not trust a recovery journal after HEAD advances', async () => {
+    const { root } = await createProject();
+    await setPackageHour(root, 5);
+    git(root, ['add', '--', 'package.json']);
+
+    await setWorkflow(root, '0 5 * * *');
+    const workflowPath = '.github/workflows/build_release.yml';
+    const generatedWorkflow = await readFile(join(root, workflowPath), 'utf8');
+    await writeRecoveryJournal(root, workflowPath, generatedWorkflow);
+
+    await writeFile(join(root, 'notes.txt'), 'unrelated commit\n');
+    git(root, ['add', '--', 'notes.txt']);
+    git(root, [
+      'commit',
+      '--only',
+      '-m',
+      'test: advance HEAD independently',
+      '--',
+      'notes.txt',
+    ]);
+
+    await expect(syncStagedChangesAndRefresh(root)).rejects.toThrow(
+      'Target file has unstaged edits',
+    );
+    expect(
+      git(root, ['show', ':' + workflowPath]),
+    ).toContain("cron: '0 4 * * *'");
+    expect(await readFile(join(root, workflowPath), 'utf8')).toBe(
+      generatedWorkflow,
+    );
   });
 
   it('recovers an unstaged generated README after an interrupted Hook run', async () => {

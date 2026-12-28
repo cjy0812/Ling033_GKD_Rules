@@ -435,6 +435,7 @@ type RecoveryJournalEntry = {
 
 type RecoveryJournal = {
   version: 1;
+  head: string;
   entries: RecoveryJournalEntry[];
 };
 
@@ -474,6 +475,7 @@ const readRecoveryJournal = async (
     const journal = JSON.parse(source) as RecoveryJournal;
     if (
       journal.version !== 1 ||
+      typeof journal.head !== 'string' ||
       !Array.isArray(journal.entries) ||
       journal.entries.some(
         (entry) =>
@@ -504,7 +506,13 @@ const isRecoverableGeneratedFile = async (
 ) => {
   const journal = await readRecoveryJournal(projectRoot);
   const entry = journal?.entries.find((candidate) => candidate.path === path);
-  if (!entry) return false;
+  if (
+    !journal ||
+    journal.head !== runGit(projectRoot, ['rev-parse', 'HEAD']) ||
+    !entry
+  ) {
+    return false;
+  }
 
   const indexBlob = getIndexBlobHash(projectRoot, path);
   return (
@@ -522,9 +530,13 @@ const persistRecoveryJournal = async (
   updates: PreparedFileUpdate[],
 ) => {
   if (updates.length === 0) return;
+  const head = runGit(projectRoot, ['rev-parse', 'HEAD']);
   const existing = await readRecoveryJournal(projectRoot);
   const entries = new Map(
-    (existing?.entries ?? []).map((entry) => [entry.path, entry]),
+    (existing?.head === head ? existing.entries : []).map((entry) => [
+      entry.path,
+      entry,
+    ]),
   );
   for (const update of updates) {
     entries.set(update.path, {
@@ -542,8 +554,11 @@ const persistRecoveryJournal = async (
   const tempPath = journalPath + '.' + process.pid + '.tmp';
   await writeFile(
     tempPath,
-    JSON.stringify({ version: 1, entries: [...entries.values()] }, null, 2) +
-      '\n',
+    JSON.stringify(
+      { version: 1, head, entries: [...entries.values()] },
+      null,
+      2,
+    ) + '\n',
     'utf8',
   );
   await rename(tempPath, journalPath);
