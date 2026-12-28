@@ -5,11 +5,56 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # 使用 PR 三点差异筛选 Hook 集成面，避免无关订阅/文档变更触发安装型 E2E。
+      # Filter the hook integration surface using the PR merge base.
+      - name: 判断是否需要运行 Git Hook E2E
+        id: hook_e2e
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          changed_files="$(git diff --name-only "${BASE_SHA}...${HEAD_SHA}")"
+          printf '%s\n' "$changed_files"
+          hook_e2e_pattern='^(package\.json|bun\.lock|scripts/releaseTime\.ts|scripts/testGitHookE2E\.ts|scripts/updateReadMeMd\.ts|\.github/workflows/(pull_request_check|check_fix_push)\.yml)$'
+
+          # Keep the README badge renderer in the integration surface, but not ordinary docs.
+          if [[ ! "scripts/updateReadMeMd.ts" =~ $hook_e2e_pattern ]]; then
+            echo "The README badge renderer must trigger Git Hook E2E."
+            exit 1
+          fi
+          if [[ "README.md" =~ $hook_e2e_pattern || "Template.md" =~ $hook_e2e_pattern ]]; then
+            echo "Ordinary README/template edits must not trigger Git Hook E2E."
+            exit 1
+          fi
+
+          # Exercise early-match behavior with a multi-megabyte changed-file list.
+          # 用多 MB 的文件列表验证提前命中时 grep 不会因上游管道退出而误判。
+          large_changed_files="$(awk 'BEGIN { print "package.json"; for (i = 0; i < 200000; i++) print "ignored/file.txt" }')"
+          if ! grep -Eq "$hook_e2e_pattern" <<< "$large_changed_files"; then
+            echo "Large changed-file input probe failed."
+            exit 1
+          fi
+
+          echo "Large changed-file input probe passed."
+          if grep -Eq "$hook_e2e_pattern" <<< "$changed_files"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "Git Hook integration files changed; E2E will run."
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "No Git Hook integration files changed; E2E will be skipped."
+          fi
 
       - name: 获取 PR 变更文件列表
         id: changed_files
@@ -37,7 +82,11 @@ jobs:
       - name: 安装依赖
         run: bun install --frozen-lockfile
 
-      - name: 检查 TypeScript 和 GKD 订阅
+      - name: 真实 Git Hook 端到端测试
+        if: steps.hook_e2e.outputs.run == 'true'
+        run: bun run test:hook-e2e
+
+      - name: 检查 TypeScript、订阅与回归测试
         run: bun run check
 
       - name: 检查代码格式

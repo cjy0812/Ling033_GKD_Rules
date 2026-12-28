@@ -23,14 +23,21 @@ jobs:
       - name: 安装项目依赖
         run: bun install --frozen-lockfile
 
-      - name: 执行项目检查
-        run: bun run check
-
       - name: 自动格式化代码
         run: bun fmt
 
       - name: 自动修复静态检查问题
         run: bun run lint:fix
+
+      # 自动修复可能改变源码；提交前必须验证最终工作区。
+      - name: 检查自动修复后的项目
+        run: bun run check
+
+      - name: 检查自动修复后的格式
+        run: bun fmt --check
+
+      - name: 检查自动修复后的代码规范
+        run: bun lint
 
       - name: 提交自动修复结果
         id: commit
@@ -40,6 +47,8 @@ jobs:
             git config --local user.name github-actions[bot]
             git add -A
             git --no-pager diff --cached
+            # 依赖安装会安装项目 Hooks；CI 自动提交不应再次触发本地 pre-commit。
+            # Dependencies install project hooks; CI commits must not rerun local pre-commit.
             git -c core.hooksPath=/dev/null commit -m "chore(actions): check_format_lint"
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
@@ -48,6 +57,9 @@ jobs:
           fi
 
       # 将当前 HEAD 推送到触发本次工作流的远程分支；GITHUB_REF_NAME 是 GitHub Actions 提供的分支名。
+      # Push the current HEAD to the remote branch that triggered this workflow; GitHub Actions provides GITHUB_REF_NAME.
+      # 禁用 pre-push，避免 CI 自己推送时再次运行完整 check；目标分支来自触发事件。
+      # Disable pre-push to avoid rerunning the full check on CI's own push.
       - name: 推送修复后的代码
         if: ${{ steps.commit.outputs.changed == 'true' }}
         run: git -c core.hooksPath=/dev/null push origin "HEAD:${GITHUB_REF_NAME}"
