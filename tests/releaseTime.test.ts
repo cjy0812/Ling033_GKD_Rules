@@ -741,7 +741,7 @@ describe('README Schedule badge refresh', () => {
     );
     await writeFile(readmePath, matchingReadme);
     git(root, ['add', '--', 'README.md']);
-    await writeFile(readmePath, matchingReadme + '\\nmanual note\\n');
+    await writeFile(readmePath, matchingReadme + '\nmanual note\n');
 
     await expect(syncStagedChangesAndRefresh(root)).resolves.toBe(true);
     expect(await readFile(readmePath, 'utf8')).toContain('manual note');
