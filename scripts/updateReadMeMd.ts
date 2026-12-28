@@ -55,6 +55,8 @@ export const renderReleaseBadges = (
 const parseReadMeMd = async () => {
   const readmeContent = await Bun.file(root + '/dist/README.md').text();
 
+  // 使用正则表达式匹配需要的值。
+  // Extract the generated statistics with the required table patterns.
   const groupSizeMatch = readmeContent.match(/\|应用规则\|(\d+)\|/);
   const globalGroupSizeMatch = readmeContent.match(/\|全局规则\|(\d+)\|/);
   const appSizeMatch = readmeContent.match(/\|应用\|(\d+)\|/);
@@ -76,8 +78,12 @@ export const updateReadMeMd = async () => {
 
   const mdTemplatePath = root + '/Template.md';
   const readmeMdPath = root + '/README.md';
+  // 读取模板文件；根 README 的内容来源始终是 Template.md。
+  // Read the source template; Template.md remains the source of the root README.
   const mdTemplate = await Bun.file(mdTemplatePath).text();
 
+  // 替换模板中的占位符，生成完整 README 内容。
+  // Replace template placeholders to render the complete README.
   const readMeMdText = mdTemplate
     .replaceAll('{{APP_SIZE}}', APP_SIZE)
     .replaceAll('{{GROUP_SIZE}}', GROUP_SIZE)
@@ -109,6 +115,8 @@ export const updateReadMeMd = async () => {
     throw new Error('Unresolved README template placeholder: ' + unresolved[0]);
   }
 
+  // 写入 README.md 文件；此路径会整体更新生成结果。
+  // Write the rendered template to README.md as a complete generated document.
   await Bun.write(readmeMdPath, readMeMdText);
 };
 
