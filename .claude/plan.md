@@ -197,8 +197,7 @@
 - [x] 复用 `scripts/releaseTime.ts`，新增基于 Git 变更方向的同步入口。
 - [x] YAML 反向解析仅接受当前 JSON 配置模型支持的五段数字 Cron 与通配符。
 - [x] 校验 timezone 与 Cron 字段范围，非法配置直接失败。
-- [x] 写入前复核源文件快照，发现并发编辑则拒绝覆盖。
-- [x] 保留 `--check` 只读检查和 `release:sync` 的 JSON → YAML 默认行为。
+- [x] 写入前复核源文件快照，发现并发编辑则拒绝覆盖。- [x] 保留 `--check` 只读检查和 `release:sync` 的 JSON → YAML 默认行为。
 
 ### GitHub Actions
 
@@ -398,7 +397,6 @@
 - [x] CodeRabbit Offset timezone：原评论 `5068445188` → 回复 `5070377278`；R5 加强后已更新同一回复，补充 `+HH:MM`、`+HH`、`+HHMM`、`-HH` 覆盖范围。
 - [x] R6 / R7 汇总 PR 评论：`8139233951`。
 - [x] 以上 8 条记录均通过 GitHub PR 时间线核验。未手动 Resolve Review Thread；不删除或改写评论。
-
 ### 最终执行状态
 
 - [x] R1–R7 实现与回归测试已完成；R5 后续 offset 补充也已修复并通过 CI。
@@ -523,3 +521,103 @@ The formatter-only commit `26978d6` removed one trailing blank line from this
 Plan file; no production code changed. This Plan-only follow-up triggers PR and
 Push Workflows on the final branch update. Their results are recorded in the
 delivery summary.
+
+---
+
+# 测试目录组织与分层整理计划（main，2026-12-28）
+
+## 0. 状态与边界
+
+- [ ] 本节仅记录未来整理方案；本次提交不迁移文件、不修改测试实现、不修改 package.json 或 CI。
+- [ ] 实施前重新读取 main 最新状态，并核对本计划涉及的文件与导入关系。
+- [ ] 以项目 Skill `.claude/skills/testing-organization/SKILL.md` 为本项目测试目录规范。
+- [ ] 不新增测试框架、运行时依赖或额外 CI Workflow。
+- [ ] 不为了目录整齐而拆分过细；以测试隔离边界和执行成本决定分层。
+
+## 1. 当前基线（2026-12-28）
+
+- `tests/releaseTime.test.ts`：包含 Cron / badge 等纯逻辑测试，以及依赖临时 Git 仓库、Index、工作区和文件系统的同步回归测试；需要按测试实际依赖分层，不能仅按被测模块名称机械拆分。
+- `tests/testGitHookE2EUtils.test.ts`：测试 E2E Workflow 基线规范化辅助函数。
+- `scripts/testGitHookE2E.ts`：显式执行真实安装与 `git commit` 的 E2E 入口。
+- `scripts/testGitHookE2EUtils.ts`：仅供上述 E2E 和对应测试使用的测试辅助逻辑。
+- `package.json` 当前显式入口：`test:hook-e2e` → `bun ./scripts/testGitHookE2E.ts`。
+- `.github/workflows/pull_request_check.yml` 当前 E2E 路径筛选包含 `scripts/testGitHookE2E.ts`，未单独包含 `scripts/testGitHookE2EUtils.ts`。
+
+## 2. 目标目录
+
+建议按测试执行层级组织，避免把测试专用代码留在生产脚本目录：
+
+```text
+tests/
+├── unit/
+│   ├── releaseTime.test.ts
+│   └── normalizeBaselineWorkflow.test.ts
+├── integration/
+│   └── releaseTime.test.ts
+├── e2e/
+│   └── gitHook.ts
+└── support/
+    ├── normalizeBaselineWorkflow.ts
+    └── gitRepository.ts
+```
+
+目录职责：
+
+- `unit/`：不依赖真实 Git 仓库或外部进程的确定性逻辑测试。
+- `integration/`：验证脚本与文件系统、临时 Git 仓库、暂存区 / Index 的协作。
+- `e2e/`：显式启动完整安装生命周期和真实 Git Hook 的测试入口；不使用 `.test.ts` 命名，避免被普通 `bun test` 自动发现。
+- `support/`：只服务测试的 fixture、工厂和辅助函数；不得被生产脚本反向依赖。
+
+目录是目标结构，不代表必须机械创建每个文件。实施前先盘点现有 `describe` / `it` 场景，按真实依赖拆分；若某层只有极少内容且独立目录没有收益，可以合并并在 Skill 中记录理由。
+
+## 3. 实施任务清单
+
+### P0：现状盘点
+
+- [ ] 重新核对 main 的 HEAD、当前文件清单、`package.json` 脚本和 PR Workflow 路径筛选。
+- [ ] 逐项盘点 `tests/releaseTime.test.ts` 的测试场景，标记纯逻辑测试与 Git / 文件系统集成测试。
+- [ ] 确认 E2E 入口、共享 helper、helper 单测的完整依赖关系。
+- [ ] 记录迁移前测试基线；不得把历史 CI 结果冒充本次基线。
+
+### P1：测试分层迁移
+
+- [ ] 将纯逻辑测试迁入 `tests/unit/`。
+- [ ] 将依赖临时 Git 仓库、Index、工作区或真实文件读写的测试迁入 `tests/integration/`。
+- [ ] 将 E2E 专用入口迁入 `tests/e2e/gitHook.ts`。
+- [ ] 将 E2E 与测试共用的 helper 迁入 `tests/support/`；生产代码不得导入 `tests/`。
+- [ ] 将 helper 的单元测试放入 `tests/unit/`，修正导入路径。
+- [ ] 保持测试语义、断言、fixture 清理和错误边界不变；仅在必要时调整文件组织。
+
+### P2：执行入口与 CI 同步
+
+- [ ] 将 `package.json#scripts.test:hook-e2e` 更新为新的 E2E 入口。
+- [ ] 更新 `.github/workflows/pull_request_check.yml` 的 Hook E2E 变更路径匹配规则，覆盖 E2E 入口及其 support helper。
+- [ ] 检查目录迁移后普通 `bun test` 只发现预期的 `.test.ts` 文件，不会执行 E2E 入口。
+- [ ] 保持 E2E 显式执行，不加入 `prepare`、`bun install` 或普通本地 `git commit` 生命周期。
+- [ ] 保持 PR Workflow 对所有 PR 执行必需检查，不引入 Workflow 级 `paths` 过滤。
+
+### P3：验证与验收
+
+- [ ] 先运行迁移前记录的测试基线，再执行迁移；迁移后对比测试发现数量与场景数量。
+- [ ] 运行 `bun test`，确认单元与集成测试完整执行且 E2E 入口未被自动发现。
+- [ ] 显式运行 `bun run test:hook-e2e`，确认真实安装、Hook 安装检查、正向提交同步和冲突拒绝场景通过。
+- [ ] 运行 `bun run check`、`bun fmt --check`、`bun lint`。
+- [ ] 检查完整 diff：确认没有测试断言丢失、没有生产代码依赖 `tests/`、没有误触发普通测试的 E2E 入口。
+- [ ] 检查 PR Workflow 的路径匹配：E2E 入口和 support helper 变更必须触发 E2E，普通文档变更不得触发。
+- [ ] 仅依据本次实际运行记录填写验证结果；未运行项目保持未勾选。
+
+## 4. 风险与停止条件
+
+- [ ] 如果拆分需要改动测试逻辑或生产代码，先暂停并单独说明原因，不把目录整理扩大成行为重构。
+- [ ] 如果 Bun 的测试发现规则与预期不同，先验证实际发现行为，再调整命名或脚本；不凭猜测配置。
+- [ ] 如果路径筛选变更可能导致 E2E 漏跑，先补充路径规则测试或可复现验证。
+- [ ] 如果迁移导致测试数量或断言数量下降，必须解释并证明不是覆盖丢失后才能验收。
+- [ ] 不执行 force-push，不改写既有提交历史。
+
+## 5. 交付清单
+
+- [ ] 测试目录按 Unit / Integration / E2E / Support 职责整理。
+- [ ] `package.json` 和 PR Workflow 的执行入口、路径筛选同步更新。
+- [ ] 项目 Skill 与实际目录保持一致。
+- [ ] PR 描述按类别维护 Checklist，记录迁移范围、验证命令和真实 CI 结果。
+- [ ] 所有提交正常追加；每个由 ChatGPT 创建的提交附带 `Co-authored-by: ChatGPT <noreply@openai.com>`。
