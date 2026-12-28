@@ -340,11 +340,6 @@
 - [x] 回归测试注入外部仓库变量，并验证调用者仓库 HEAD、Index tree 与 local config 不变。
 - [x] 最终 CI 的 37 项测试全部通过（99 次断言）；真实 Hook E2E 也在隔离环境中通过。
 
-- [ ] 检查 `tests/releaseTime.test.ts` 中临时仓库辅助函数及其调用的同步逻辑。
-- [ ] 在 fixture 执行期间清除会把 Git 命令重定向到调用者仓库的仓库定位变量（至少核对 `GIT_DIR`、`GIT_WORK_TREE`、`GIT_INDEX_FILE`、`GIT_COMMON_DIR`、`GIT_PREFIX`）。
-- [ ] 保留非仓库级 Git 配置变量；确保正常同仓库 Hook 行为不受影响。
-- [ ] 增加回归测试：在模拟外部 Git 环境变量时，fixture 操作不得改变调用者仓库 HEAD、Index 或配置。
-- [ ] 若当前测试工具无法安全构造真实调用者仓库，记录验证限制，不宣称完成实测。
 
 #### R2：E2E Schedule 不依赖 PR 当前配置（Codex P2 / CodeRabbit Major）
 
@@ -353,10 +348,6 @@
 - [x] 真实 `bun install --frozen-lockfile` 安装 Hook，随后执行真实正向与负向 `git commit`；正向同步完整 Workflow / README，负向冲突拒绝且 HEAD 不前进。
 - [x] 最终 PR Workflow run [52224784222](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52224784222) 中 E2E 通过。
 
-- [ ] 在 disposable clone 中将完整 Schedule 与 timezone 初始化为测试专用确定值，而不是只覆盖 hour。
-- [ ] 正向与冲突场景的 Cron、README badge 断言均从测试输入推导，或明确使用同一组固定测试值。
-- [ ] 增加 minute / calendar field 非默认值回归场景，证明合法 PR 配置不会让 E2E 误失败。
-- [ ] 保持真实安装、真实 Git commit、冲突拒绝及 HEAD 不前进断言。
 
 #### R3：README 工作区与 Index 一致性（Codex P2 / CodeRabbit Minor）
 
@@ -365,10 +356,6 @@
 - [x] Index 徽章已匹配时不检查工作区差异，允许保留无关未暂存 README 编辑；需要刷新时仍保护未暂存内容及并发修改。
 - [x] 回归测试覆盖“未暂存徽章掩盖旧 Index”和“Index 正确但存在无关未暂存编辑”两种情况；最终 37 项测试通过。
 
-- [ ] 修正 `syncStagedChangesAndRefresh` 的提前返回顺序，先读取并检查 Index README。
-- [ ] 若 Index 徽章与 staged Schedule 不一致，不得因工作区 README 已手动改成目标值而提前放行。
-- [ ] 对需要更新的 README 保留未暂存编辑保护；不覆盖用户工作区内容。
-- [ ] 增加回归测试：工作区徽章匹配新 Schedule、Index README 仍为旧值且未暂存时，Hook 必须阻止不一致提交。
 
 #### R4：从非法 HEAD 配置恢复（CodeRabbit Minor）
 
@@ -377,10 +364,6 @@
 - [x] staged JSON、Workflow 仍须严格校验；双方 staged 冲突仍拒绝。
 - [x] 分别覆盖非法 HEAD JSON Schedule、timezone、历史 Workflow Cron 和 Workflow 结构的恢复路径；最终 37 项测试通过。
 
-- [ ] 复核历史 JSON / Workflow 解析失败时的变更判定。
-- [ ] 允许无效历史值被视为已变化的旧基线，使合法 staged 配置可以作为同步来源。
-- [ ] staged JSON、Workflow 仍须严格校验；双方 staged 冲突仍须拒绝。
-- [ ] 分别覆盖非法 HEAD timezone、非法 HEAD Cron / Workflow 结构的修复路径；不得放宽最终提交配置校验。
 
 #### R5：拒绝纯 Offset 时区标识（CodeRabbit Minor）
 
@@ -388,10 +371,6 @@
 - [x] 拒绝 `+01:00` / `-hh:mm` 格式的纯 Offset 输入，同时保留 `Asia/Shanghai`、`Etc/GMT-1` 等命名标识。
 - [x] 测试覆盖 package JSON 只读检查、Workflow 暂存配置校验及合法命名时区；最终 37 项测试通过。
 
-- [ ] 明确当前项目允许的 IANA timezone 规则，并确认运行时对命名时区的支持。
-- [ ] 拒绝 `+01:00` 等纯 Offset 输入，同时保留 `Asia/Shanghai`、`Etc/GMT-1` 等合法命名标识。
-- [ ] 为 package JSON 输入、Workflow timezone 输入及只读检查增加一致的回归测试。
-- [ ] 不把“Intl 接受”单独作为满足项目 IANA 标识约定的证据。
 
 #### R6：E2E 文件筛选包含 README Renderer（CodeRabbit Nitpick）
 
@@ -399,9 +378,6 @@
 - [x] 当前 PR 改动实际命中 Renderer 集成面，PR Workflow 中 E2E 确实执行并通过；锚定正则同时排除普通 `README.md` / `Template.md` 文档路径。
 - [x] PR Workflow 未使用 Workflow 级 paths 过滤，必需检查保持运行。
 
-- [ ] 在 `.github/workflows/pull_request_check.yml` 的 Hook E2E 文件筛选中增加 `scripts/updateReadMeMd.ts`。
-- [ ] 验证修改 Renderer 会触发 E2E；普通 README / Template 文档修改仍不会触发。
-- [ ] 保持 PR Workflow 不使用 Workflow 级 paths 过滤，避免必需检查被跳过。
 
 #### R7：Plan 中 B1 状态矛盾（CodeRabbit Minor）
 
@@ -409,9 +385,6 @@
 - [x] 将旧暂缓内容标注为 2026-12-26 历史决策，并说明 2026-12-27 已更新 `Template.md` 与 `README.md`；不再作为当前待办。
 - [x] 已从两份文件实际内容核对 Cron 语法限制与当前状态一致。
 
-- [ ] 核对 B1 已完成证据与旧“明确暂缓”条目。
-- [ ] 删除或改写过期暂缓条目，使当前状态唯一且与 Template.md / README.md 实际内容一致。
-- [ ] 保留历史记录时明确标注为历史状态，不与当前状态混淆。
 
 ### 实施顺序
 
