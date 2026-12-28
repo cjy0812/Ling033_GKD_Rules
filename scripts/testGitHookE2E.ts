@@ -108,7 +108,8 @@ try {
       "timezone: '" + baselineTimezone + "'",
     );
   assert(
-    baselineWorkflow !== workflow,
+    /cron:\s*['"]0 4 \* \* \*['"]/.test(baselineWorkflow) &&
+      /timezone:\s*['"]Asia\/Shanghai['"]/.test(baselineWorkflow),
     'Could not normalize the disposable workflow schedule.',
   );
   await writeFile(workflowPath, baselineWorkflow);
@@ -125,7 +126,8 @@ try {
       '$1' + 'Asia%2FShanghai' + '$2',
     );
   assert(
-    baselineReadme !== readme,
+    baselineReadme.includes('发布时间-04%3A00-red') &&
+      baselineReadme.includes('时区-Asia%2FShanghai-yellow'),
     'Could not normalize the disposable README schedule badges.',
   );
   await writeFile(readmePath, baselineReadme);
