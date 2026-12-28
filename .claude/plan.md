@@ -415,3 +415,5 @@
 - [x] Push run #448 [52224778552](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52224778552) 全部质量步骤通过；自动提交 / Push 步骤因无自动修复差异而 skipped。
 - [x] PR 保持 Open；未合并、未强推、未改写历史；等待本 Plan 终态提交再次触发检查。
 - [ ] Review 回复与回复 ID：待逐条发布并回填。
+- [x] Plan Markdown 的格式检查曾在 `23b4b26` 上因多余空行失败；Push Workflow 已通过纯格式提交 `c3a82dc` 修正。该提交没有代码变更。
+- [ ] 在格式化后的人工后续提交上重新执行 PR / Push Workflow，完成最终 SHA 验收。
