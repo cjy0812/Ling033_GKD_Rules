@@ -500,7 +500,7 @@
 - [x] 仅向现有 `docs/Template-fix` 分支进行 expected-SHA fast-forward 更新。
 - [x] 最后核验的 PR 状态：Open、未合并；未强推、未改写历史。
 - [x] 未回复或 Resolve 本轮 CodeRabbit Review Thread。
-- [ ] 本段 Plan 更新及注释保全提交后，仍需以最终 HEAD 再跑 PR / Push Workflow；不得把上面的 c66 验证冒充最终提交 SHA 的验证。
+- 本段 Plan 更新与注释保全提交后，由 PR / Push Workflow 对最终 HEAD 再次验证；以该提交对应的 Actions 结果作为最终证据。
 
 ## 5. 风险与停止条件
 
@@ -508,3 +508,12 @@
 - [x] 无法证明是本次 Hook 生成的工作区内容时拒绝覆盖或暂存。
 - [x] 并发变化不在文件系统与 Git Index 的原子事务内；剩余竞争窗口 fail closed。
 - [x] 若分支 head 改变，先重新读取，不覆盖并发提交。
+
+## 自动格式化与最终提交链记录
+
+- [x] 仓库 formatter 提交 `48b21c0`、`e860ea1`、`13acb70` 均为自动格式化后追加的提交，不改写历史。
+- [x] `13acb70` 相对前一提交仅变更 `.claude/plan.md` 的 Markdown 格式（2 行新增 / 2 行删除）。
+- [x] Push Workflow run #466（`52247340735`）成功；44 项测试通过，格式、Lint 与项目检查通过。
+- [x] PR Workflow run #392（`52247015049`）与 Push Workflow run #465（`52247006445`）在 `c66f41b` 上全部通过，包括多 MB 探针与真实 Hook E2E。
+- [ ] `coderabbit review --agent` 未执行：可连接本地设备离线；没有将 CI 结果冒充该 CLI 的审查。
+
