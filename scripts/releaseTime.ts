@@ -666,8 +666,10 @@ const applyPreparedFileUpdate = async (
   }
 };
 
-// 只读取 HEAD 与 Index 来确定变更方向；本阶段不写文件、不修改 Index。
-// Determine the sync direction from HEAD and Index without touching files or the Git index.
+// 只比较 HEAD 与暂存区中的目标配置；不读取未暂存改动作为同步来源。
+// Compare only staged config values with HEAD; never use unstaged edits as input.
+// 本阶段只构建计划，不写文件、不修改 Index。
+// This phase only builds a plan; it does not write files or modify the index.
 const prepareStagedSyncPlan = async (
   projectRoot = root,
 ): Promise<StagedSyncPlan> => {
@@ -716,8 +718,10 @@ const prepareStagedSyncPlan = async (
     );
   }
 
-  // 历史 Schedule / timezone 可以无效，以便维护者提交修复值；路径必须仍可确定。
-  // Invalid historical schedule/timezone values remain recoverable; the path must still be known.
+  // 历史 HEAD 可能来自绕过 Hook 的无效提交；只把历史解析失败视为“基线已变化”。
+  // A historical HEAD may contain invalid values from a bypassed hook; treat parse failures as a changed baseline.
+  // workflowPath 已在前一步独立检查；这里只尝试解析可恢复的 Schedule / timezone。
+  // workflowPath was checked independently above; only recoverable schedule/timezone parsing happens here.
   let previousConfig: ReturnType<typeof getReleaseConfigFromSource> | null =
     null;
   if (headPackageSource !== null) {
@@ -870,6 +874,8 @@ export const syncStagedChanges = async (projectRoot = root) => {
   }
 };
 
+// 同步后只刷新两个 Schedule 徽章；配置始终来自暂存区，避免读取未暂存的 JSON 编辑。
+// Refresh only Schedule badges after sync, using the index as the source of truth.
 // 先完成所有目标文件与 README 的检查，再开始任何写入或 Index 更新。
 // Preflight every output before the first worktree write or index update.
 export const syncStagedChangesAndRefresh = async (projectRoot = root) => {
@@ -891,12 +897,14 @@ export const syncStagedChangesAndRefresh = async (projectRoot = root) => {
   const updatedIndexReadme = renderReleaseBadges(indexReadme, plan.config);
   let readmeUpdate: PreparedFileUpdate | null = null;
 
-  // Index 徽章已正确时不读取或覆盖工作区，允许保留无关未暂存编辑。
-  // If indexed badges already match, preserve unrelated unstaged README edits.
+  // Index 中的徽章已正确时不检查工作区，允许保留与徽章无关的未暂存编辑。
+  // If indexed badges already match, leave unrelated unstaged worktree edits untouched.
   if (updatedIndexReadme !== indexReadme) {
     // 同一个 README 快照既用于 Index 比较，也用于渲染，避免检查后重新读取不同内容。
     // Compare and render from the same single README snapshot.
     const readmeSource = await readFile(readmePath, 'utf8');
+    // Index 中徽章仍旧时，只接受 Index 快照或恢复日志证明的 Hook 输出；不暂存人工改动。
+    // When indexed badges are stale, accept only the index snapshot or journal-proven Hook output.
     if (readmeSource !== indexReadme) {
       const recoverable =
         readmeSource === updatedIndexReadme &&
