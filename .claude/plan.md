@@ -415,8 +415,9 @@
 - [x] Push run #448 [52224778552](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52224778552) 全部质量步骤通过；自动提交 / Push 步骤因无自动修复差异而 skipped。
 - [x] PR 保持 Open；未合并、未强推、未改写历史；已发布 7 条 inline 回复及 1 条 R6/R7 汇总评论；未 Resolve Review Thread。
 
-- [x] Plan Markdown 的格式检查曾在 `23b4b26` 上因多余空行失败；Push Workflow 已通过纯格式提交 `c3a82dc` 修正。该提交没有代码变更。
+- [x] Plan Markdown 的格式检查曾在 `23b4b26` 与 `b68c7b1` 上因多余空行失败；Push Workflow 分别通过纯格式提交 `c3a82dc` 与 `ab457f0` 修正，这两笔提交仅调整文档格式。
 - [x] 格式化后的 Plan 提交在 PR Workflow run #373 [52225113383](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52225113383) 通过；当前分支后续提交在 PR run #374 [52225271303](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52225271303) 与 Push run #452 [52225267579](https://github.com/cjy0812/Ling033_GKD_Rules/actions/runs/52225267579) 均通过。
+- [x] 最新 Push run #453 在 `b68c7b1` 上完成并推送格式修正；旧 PR run #375 因检查的是格式修正前 SHA 而在 `bun fmt --check` 失败，随后已由格式提交 `ab457f0` 纠正；下一人工提交用于对格式修正后的 HEAD 做最终完整复检。
 
 ### Review 回复登记（2026-12-28）
 
