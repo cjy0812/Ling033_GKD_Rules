@@ -96,10 +96,9 @@ try {
   pkg.gkdRelease.timezone = baselineTimezone;
   await writeFile(packagePath, JSON.stringify(pkg, null, 2) + '\n');
 
-  const workflowPath = join(
-    repoPath,
-    pkg.gkdRelease.workflowPath ?? '.github/workflows/build_release.yml',
-  );
+  const workflowRelativePath =
+    pkg.gkdRelease.workflowPath ?? '.github/workflows/build_release.yml';
+  const workflowPath = join(repoPath, workflowRelativePath);
   const workflow = await readFile(workflowPath, 'utf8');
   const baselineWorkflow = workflow
     .replace(/cron:\s*['"][^'"]+['"]/, "cron: '" + baselineCron + "'")
@@ -173,7 +172,7 @@ try {
   );
   const committedWorkflow = git(repoPath, [
     'show',
-    'HEAD:' + workflowPath.replaceAll('\\', '/'),
+    'HEAD:' + workflowRelativePath.replaceAll('\\', '/'),
   ]);
   const committedReadme = git(repoPath, ['show', 'HEAD:README.md']);
   assert(
