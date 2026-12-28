@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { parseDocument } from 'yaml';
 import {
   encodeBadgeValue,
@@ -17,6 +17,51 @@ import {
 } from '../scripts/releaseTime';
 
 const roots: string[] = [];
+
+// Git Hook 会向子进程导出当前仓库变量；临时仓库测试必须清除这些变量。
+// Git hooks export repository-local variables; fixture repositories must not inherit them.
+const gitRepositoryEnvironmentKeys = [
+  'GIT_DIR',
+  'GIT_WORK_TREE',
+  'GIT_INDEX_FILE',
+  'GIT_COMMON_DIR',
+  'GIT_PREFIX',
+  'GIT_OBJECT_DIRECTORY',
+  'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+  'GIT_SHALLOW_FILE',
+  'GIT_QUARANTINE_PATH',
+  'GIT_NAMESPACE',
+  'GIT_CEILING_DIRECTORIES',
+] as const;
+
+let restoreTestGitEnvironment: (() => void) | undefined;
+
+const stripGitRepositoryEnvironment = () => {
+  const previous = new Map(
+    gitRepositoryEnvironmentKeys.map((key) => [key, process.env[key]]),
+  );
+  for (const key of gitRepositoryEnvironmentKeys) delete process.env[key];
+
+  return () => {
+    for (const [key, value] of previous) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  };
+};
+
+// 在单个异步操作中临时隔离 Git 环境，结束后恢复调用者环境。
+// Temporarily isolate repository variables for an async operation, then restore them.
+const withCleanGitRepositoryEnvironment = async <T>(
+  operation: () => Promise<T>,
+): Promise<T> => {
+  const restore = stripGitRepositoryEnvironment();
+  try {
+    return await operation();
+  } finally {
+    restore();
+  }
+};
 
 const git = (cwd: string, args: string[]) =>
   execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
@@ -82,6 +127,23 @@ const createProject = async (options?: {
   return { root, initial };
 };
 
+const setPackageSchedule = async (
+  root: string,
+  schedule: Record<string, number | null>,
+) => {
+  const path = join(root, 'package.json');
+  const pkg = JSON.parse(await readFile(path, 'utf8'));
+  pkg.gkdRelease.schedule = schedule;
+  await writeFile(path, JSON.stringify(pkg, null, 2) + '\\n');
+};
+
+const setPackageTimezone = async (root: string, timezone: string) => {
+  const path = join(root, 'package.json');
+  const pkg = JSON.parse(await readFile(path, 'utf8'));
+  pkg.gkdRelease.timezone = timezone;
+  await writeFile(path, JSON.stringify(pkg, null, 2) + '\\n');
+};
+
 const setPackageHour = async (root: string, hour: number) => {
   const path = join(root, 'package.json');
   const pkg = JSON.parse(await readFile(path, 'utf8'));
@@ -102,10 +164,21 @@ const setWorkflow = async (
   await writeFile(path, updated);
 };
 
+beforeEach(() => {
+  // pre-push 环境可能设置 GIT_DIR 等变量；测试始终从临时仓库自身解析 Git。
+  // pre-push may export GIT_DIR and related variables; tests must resolve Git from each fixture.
+  restoreTestGitEnvironment = stripGitRepositoryEnvironment();
+});
+
 afterEach(async () => {
-  await Promise.all(
-    roots.splice(0).map((root) => rm(root, { recursive: true, force: true })),
-  );
+  try {
+    await Promise.all(
+      roots.splice(0).map((root) => rm(root, { recursive: true, force: true })),
+    );
+  } finally {
+    restoreTestGitEnvironment?.();
+    restoreTestGitEnvironment = undefined;
+  }
 });
 
 describe('staged Git Hook synchronization', () => {
@@ -124,6 +197,42 @@ describe('staged Git Hook synchronization', () => {
     expect(
       git(root, ['diff', '--cached', '--name-only']).split(/\r?\n/),
     ).toContain('.github/workflows/build_release.yml');
+  });
+
+  it('isolates fixture Git operations from caller repository variables', async () => {
+    const caller = await createProject();
+    const callerHeadBefore = git(caller.root, ['rev-parse', 'HEAD']);
+    const callerTreeBefore = git(caller.root, ['write-tree']);
+    const callerConfigBefore = git(caller.root, ['config', '--local', '--list']);
+
+    // 模拟 linked worktree / Hook 向子进程传入的仓库定位环境。
+    // Simulate repository variables exported by a linked worktree hook.
+    process.env.GIT_DIR = join(caller.root, '.git');
+    process.env.GIT_WORK_TREE = caller.root;
+    process.env.GIT_INDEX_FILE = join(caller.root, '.git/index');
+    process.env.GIT_COMMON_DIR = join(caller.root, '.git');
+    process.env.GIT_PREFIX = 'poisoned/';
+
+    const fixtureWorkflow = await withCleanGitRepositoryEnvironment(async () => {
+      const fixture = await createProject();
+      await setPackageHour(fixture.root, 5);
+      git(fixture.root, ['add', '--', 'package.json']);
+      await syncStagedChanges(fixture.root);
+      return git(fixture.root, [
+        'show',
+        ':.github/workflows/build_release.yml',
+      ]);
+    });
+
+    expect(fixtureWorkflow).toContain("cron: '0 5 * * *'");
+    const callerAfter = await withCleanGitRepositoryEnvironment(async () => ({
+      head: git(caller.root, ['rev-parse', 'HEAD']),
+      tree: git(caller.root, ['write-tree']),
+      config: git(caller.root, ['config', '--local', '--list']),
+    }));
+    expect(callerAfter.head).toBe(callerHeadBefore);
+    expect(callerAfter.tree).toBe(callerTreeBefore);
+    expect(callerAfter.config).toBe(callerConfigBefore);
   });
 
   it('syncs a staged workflow schedule change into package.json', async () => {
@@ -411,6 +520,94 @@ describe('read-only schedule validation', () => {
     );
   });
 
+  it('recovers from an invalid historical JSON schedule using a valid staged package', async () => {
+    const { root } = await createProject();
+    const packagePath = join(root, 'package.json');
+    const invalidPackage = JSON.parse(await readFile(packagePath, 'utf8'));
+    invalidPackage.gkdRelease.schedule.hour = 99;
+    await writeFile(packagePath, JSON.stringify(invalidPackage, null, 2) + '\\n');
+    git(root, ['add', '--', 'package.json']);
+    git(root, ['commit', '-m', 'test: record invalid historical schedule']);
+
+    await setPackageHour(root, 5);
+    git(root, ['add', '--', 'package.json']);
+    await expect(syncStagedChanges(root)).resolves.toBe(true);
+    expect(
+      git(root, ['show', ':.github/workflows/build_release.yml']),
+    ).toContain("cron: '0 5 * * *'");
+  });
+
+  it('recovers from an invalid historical JSON timezone using a valid staged package', async () => {
+    const { root } = await createProject();
+    await setPackageTimezone(root, 'Mars/Phobos');
+    git(root, ['add', '--', 'package.json']);
+    git(root, ['commit', '-m', 'test: record invalid historical timezone']);
+
+    await setPackageTimezone(root, 'UTC');
+    git(root, ['add', '--', 'package.json']);
+    await expect(syncStagedChanges(root)).resolves.toBe(true);
+    expect(
+      git(root, ['show', ':.github/workflows/build_release.yml']),
+    ).toContain("timezone: 'UTC'");
+  });
+
+  it('recovers from an unsupported historical workflow Cron', async () => {
+    const { root } = await createProject();
+    await setWorkflow(root, '*/5 * * * *');
+    git(root, ['add', '--', '.github/workflows/build_release.yml']);
+    git(root, ['commit', '-m', 'test: record unsupported historical Cron']);
+
+    await setWorkflow(root, '0 6 * * *', 'UTC');
+    git(root, ['add', '--', '.github/workflows/build_release.yml']);
+    await expect(syncStagedChanges(root)).resolves.toBe(true);
+    const stagedPackage = JSON.parse(git(root, ['show', ':package.json']));
+    expect(stagedPackage.gkdRelease.schedule.hour).toBe(6);
+    expect(stagedPackage.gkdRelease.timezone).toBe('UTC');
+  });
+
+  it('recovers from an invalid historical workflow structure', async () => {
+    const { root } = await createProject();
+    const workflowPath = join(root, '.github/workflows/build_release.yml');
+    await writeFile(
+      workflowPath,
+      ['name: release', 'on:', '  schedule: []', ''].join('\\n'),
+    );
+    git(root, ['add', '--', '.github/workflows/build_release.yml']);
+    git(root, ['commit', '-m', 'test: record invalid historical workflow']);
+
+    await setWorkflow(root, '0 6 * * *', 'UTC');
+    git(root, ['add', '--', '.github/workflows/build_release.yml']);
+    await expect(syncStagedChanges(root)).resolves.toBe(true);
+    const stagedPackage = JSON.parse(git(root, ['show', ':package.json']));
+    expect(stagedPackage.gkdRelease.schedule.hour).toBe(6);
+    expect(stagedPackage.gkdRelease.timezone).toBe('UTC');
+  });
+
+  it('rejects offset-only timezones and accepts named IANA zones', async () => {
+    const { root: invalidPackageRoot } = await createProject({
+      timezone: '+01:00',
+    });
+    await expect(checkSchedule(invalidPackageRoot)).rejects.toThrow(
+      'Invalid release timezone',
+    );
+
+    const { root: validPackageRoot } = await createProject({
+      timezone: 'Etc/GMT-1',
+    });
+    await expect(checkSchedule(validPackageRoot)).resolves.toBeUndefined();
+
+    const { root: invalidWorkflowRoot } = await createProject();
+    await setWorkflow(invalidWorkflowRoot, '0 4 * * *', '+01:00');
+    git(invalidWorkflowRoot, [
+      'add',
+      '--',
+      '.github/workflows/build_release.yml',
+    ]);
+    await expect(syncStagedChanges(invalidWorkflowRoot)).rejects.toThrow(
+      'Invalid release timezone',
+    );
+  });
+
   it('skips unrelated staged files without changing schedules', async () => {
     const { root } = await createProject();
     await writeFile(join(root, 'README.md'), '# unrelated staged edit\n');
@@ -504,6 +701,51 @@ describe('README Schedule badge refresh', () => {
 
     expect(await readFile(join(root, 'README.md'), 'utf8')).toBe(readmeBefore);
     expect(git(root, ['diff', '--cached', '--name-only'])).toBe('package.json');
+  });
+
+  it('rejects an unstaged README badge that only matches the staged schedule', async () => {
+    const { root } = await createProject();
+    await setPackageHour(root, 5);
+    git(root, ['add', '--', 'package.json']);
+
+    const readmePath = join(root, 'README.md');
+    const readme = await readFile(readmePath, 'utf8');
+    const matchingUnstagedReadme = readme.replace(
+      '发布时间-04%3A00-red',
+      '发布时间-05%3A00-red',
+    );
+    await writeFile(readmePath, matchingUnstagedReadme);
+
+    await expect(syncStagedChangesAndRefresh(root)).rejects.toThrow(
+      'unstaged edits',
+    );
+    expect(await readFile(readmePath, 'utf8')).toBe(matchingUnstagedReadme);
+    expect(git(root, ['show', ':README.md'])).toContain(
+      '发布时间-04%3A00-red',
+    );
+  });
+
+  it('allows unrelated unstaged README edits when index badges already match', async () => {
+    const { root } = await createProject();
+    await setPackageHour(root, 5);
+    git(root, ['add', '--', 'package.json']);
+
+    const readmePath = join(root, 'README.md');
+    const readme = await readFile(readmePath, 'utf8');
+    const matchingReadme = readme.replace(
+      '发布时间-04%3A00-red',
+      '发布时间-05%3A00-red',
+    );
+    await writeFile(readmePath, matchingReadme);
+    git(root, ['add', '--', 'README.md']);
+    await writeFile(readmePath, matchingReadme + '\\nmanual note\\n');
+
+    await expect(syncStagedChangesAndRefresh(root)).resolves.toBe(true);
+    expect(await readFile(readmePath, 'utf8')).toContain('manual note');
+    expect(git(root, ['show', ':README.md'])).toContain(
+      '发布时间-05%3A00-red',
+    );
+    expect(git(root, ['diff', '--', 'README.md'])).not.toBe('');
   });
 
   it('refuses to overwrite unstaged README edits when a schedule changes', async () => {
