@@ -29,6 +29,38 @@ const fields = [
 
 // 从同一份 package.json 快照读取配置，供写入前校验使用。
 // Read config and its original source from one package.json snapshot.
+const defaultWorkflowPath = '.github/workflows/build_release.yml';
+
+// 独立读取和校验 Workflow 路径，不依赖历史 Schedule / timezone 是否有效。
+// Resolve the workflow path without parsing the schedule or timezone.
+const resolveWorkflowPath = (projectRoot: string, configuredPath: unknown) => {
+  const workflowPath = configuredPath ?? defaultWorkflowPath;
+  if (
+    typeof workflowPath !== 'string' ||
+    !workflowPath.startsWith('.github/workflows/') ||
+    workflowPath.includes('..') ||
+    !/\.ya?ml$/i.test(workflowPath)
+  ) {
+    throw new Error(
+      'gkdRelease.workflowPath must be inside .github/workflows/.',
+    );
+  }
+  return { workflowPath, workflowFile: resolve(projectRoot, workflowPath) };
+};
+
+const getWorkflowPathFromSource = (
+  projectRoot: string,
+  packageSource: string,
+) => {
+  const pkg = JSON.parse(packageSource) as {
+    gkdRelease?: { workflowPath?: unknown };
+  };
+  return resolveWorkflowPath(
+    projectRoot,
+    pkg.gkdRelease?.workflowPath,
+  ).workflowPath;
+};
+
 const getReleaseConfigFromSource = (
   projectRoot: string,
   packageSource: string,
@@ -59,18 +91,10 @@ const getReleaseConfigFromSource = (
     })
     .join(' ');
 
-  const workflowPath =
-    input.workflowPath ?? '.github/workflows/build_release.yml';
-  if (
-    typeof workflowPath !== 'string' ||
-    !workflowPath.startsWith('.github/workflows/') ||
-    workflowPath.includes('..') ||
-    !/\.ya?ml$/i.test(workflowPath)
-  ) {
-    throw new Error(
-      'gkdRelease.workflowPath must be inside .github/workflows/.',
-    );
-  }
+  const { workflowPath, workflowFile } = resolveWorkflowPath(
+    projectRoot,
+    input.workflowPath,
+  );
 
   const timezone = input.timezone === undefined ? null : input.timezone;
   validateTimezone(timezone);
@@ -79,7 +103,7 @@ const getReleaseConfigFromSource = (
     packagePath,
     packageSource,
     workflowPath,
-    workflowFile: resolve(projectRoot, workflowPath),
+    workflowFile,
     schedule,
     cron,
     minute: schedule.minute,
@@ -398,9 +422,104 @@ const updatePackageSource = (
   return JSON.stringify(pkg, null, 2) + '\n';
 };
 
-// 只比较 HEAD 与暂存区中的目标配置；不读取未暂存改动作为同步来源。
-// Compare only staged config values with HEAD; never use unstaged edits as input.
-export const syncStagedChanges = async (projectRoot = root) => {
+type PreparedFileUpdate = {
+  path: string;
+  indexSource: string;
+  worktreeSource: string;
+  updatedSource: string;
+};
+
+type StagedSyncPlan = {
+  changed: boolean;
+  config: ReturnType<typeof getReleaseConfigFromSource> | null;
+  updates: PreparedFileUpdate[];
+};
+
+// 先准备目标文件快照；允许识别上次 Hook 已完整生成但尚未暂存的内容。
+// Prepare a target snapshot and recognize a complete generated file left by an interrupted Hook run.
+const prepareFileUpdate = async (
+  projectRoot: string,
+  path: string,
+  indexSource: string,
+  updatedSource: string,
+): Promise<PreparedFileUpdate> => {
+  const worktreeSource = await readFile(resolve(projectRoot, path), 'utf8');
+  if (worktreeSource !== updatedSource) {
+    await assertWorktreeMatchesIndex(projectRoot, path, indexSource);
+  }
+  return { path, indexSource, worktreeSource, updatedSource };
+};
+
+// 将精确生成的 blob 写入 Git Index，不通过 git add 重新读取工作区文件。
+// Stage the exact generated blob instead of letting git add reread the worktree.
+const stageExactFileContent = (
+  projectRoot: string,
+  path: string,
+  content: string,
+) => {
+  const indexEntry = runGit(projectRoot, ['ls-files', '--stage', '--', path]);
+  const mode = indexEntry.match(/^(\\d+)/)?.[1];
+  if (!mode) {
+    throw new Error('Cannot determine the Git index mode for: ' + path);
+  }
+
+  const blob = execFileSync(
+    'git',
+    ['hash-object', '-w', '--path=' + path, '--stdin'],
+    {
+      cwd: projectRoot,
+      encoding: 'utf8',
+      input: content,
+    },
+  ).trim();
+  runGit(projectRoot, [
+    'update-index',
+    '--add',
+    '--cacheinfo',
+    mode + ',' + blob + ',' + path,
+  ]);
+};
+
+// 应用已完成预检的文件；若前一步已留下完全相同的生成内容，只补齐 Index。
+// Apply a preflighted file update; stage an exact leftover generated file without rewriting it.
+const applyPreparedFileUpdate = async (
+  projectRoot: string,
+  update: PreparedFileUpdate,
+) => {
+  const path = resolve(projectRoot, update.path);
+  const currentSource = await readFile(path, 'utf8');
+  if (
+    currentSource !== update.worktreeSource &&
+    currentSource !== update.updatedSource
+  ) {
+    throw new Error(
+      'File changed after synchronization preflight; refusing to overwrite: ' +
+        update.path,
+    );
+  }
+
+  if (currentSource !== update.updatedSource) {
+    await assertUnchanged(path, update.worktreeSource);
+    await writeFile(path, update.updatedSource, 'utf8');
+  }
+
+  // 只暂存预先计算的内容，工作区后续出现的编辑不会被纳入 Index。
+  // Stage only the precomputed content; later worktree edits cannot enter the index.
+  stageExactFileContent(projectRoot, update.path, update.updatedSource);
+  if (update.path === 'README.md') {
+    console.log('Staged README Schedule badges updated.');
+  } else if (update.path === 'package.json') {
+    console.log('Staged package.json schedule updated from workflow.');
+  } else {
+    console.log('Staged workflow schedule updated from package.json.');
+  }
+};
+
+// 只读取 HEAD 与 Index 来确定变更方向；本阶段不写文件、不修改 Index。
+// Determine the sync direction from HEAD and Index without touching files or the Git index.
+const prepareStagedSyncPlan = async (
+  projectRoot = root,
+): Promise<StagedSyncPlan> => {
   const headPackageSource = readGitFile(projectRoot, 'HEAD:package.json');
   const indexPackageSource = readGitFile(projectRoot, ':package.json');
   if (indexPackageSource === null) {
@@ -416,7 +535,7 @@ export const syncStagedChanges = async (projectRoot = root) => {
   const workflowPath =
     typeof configuredPath === 'string'
       ? configuredPath
-      : '.github/workflows/build_release.yml';
+      : defaultWorkflowPath;
   const stagedConfigPaths = runGit(projectRoot, [
     'diff',
     '--cached',
@@ -425,19 +544,31 @@ export const syncStagedChanges = async (projectRoot = root) => {
     'package.json',
     workflowPath,
   ])
-    .split(/\r?\n/)
+    .split(/\\r?\\n/)
     .filter(Boolean);
   if (stagedConfigPaths.length === 0) {
     console.log('No staged release config files; skipping synchronization.');
-    return false;
+    return { changed: false, config: null, updates: [] };
   }
 
   const currentConfig = getReleaseConfigFromSource(
     projectRoot,
     indexPackageSource,
   );
-  // 历史 HEAD 可能来自绕过 Hook 的无效提交；只把历史解析失败视为“基线已变化”。
-  // A historical HEAD may contain invalid values from a bypassed hook; treat parse failures as a changed baseline.
+  // 先比较历史路径，再解析历史 Schedule；不能让无效历史值跳过路径保护。
+  // Compare the historical path before parsing its possibly-invalid schedule.
+  const previousWorkflowPath =
+    headPackageSource === null
+      ? currentConfig.workflowPath
+      : getWorkflowPathFromSource(projectRoot, headPackageSource);
+  if (previousWorkflowPath !== currentConfig.workflowPath) {
+    throw new Error(
+      'Changing gkdRelease.workflowPath requires a separate manual migration.',
+    );
+  }
+
+  // 历史 Schedule / timezone 可以无效，以便维护者提交修复值；路径必须仍可确定。
+  // Invalid historical schedule/timezone values remain recoverable; the path must still be known.
   let previousConfig: ReturnType<typeof getReleaseConfigFromSource> | null =
     null;
   if (headPackageSource !== null) {
@@ -449,15 +580,6 @@ export const syncStagedChanges = async (projectRoot = root) => {
     } catch {
       previousConfig = null;
     }
-  }
-
-  if (
-    previousConfig &&
-    previousConfig.workflowPath !== currentConfig.workflowPath
-  ) {
-    throw new Error(
-      'Changing gkdRelease.workflowPath requires a separate manual migration.',
-    );
   }
 
   const headWorkflowSource = readGitFile(projectRoot, 'HEAD:' + workflowPath);
@@ -503,7 +625,7 @@ export const syncStagedChanges = async (projectRoot = root) => {
 
   if (!packageChanged && !workflowChanged) {
     console.log('No staged schedule changes; skipping synchronization.');
-    return false;
+    return { changed: false, config: null, updates: [] };
   }
 
   if (packageChanged && workflowChanged) {
@@ -521,59 +643,79 @@ export const syncStagedChanges = async (projectRoot = root) => {
       );
     }
     console.log('Both staged Release Schedule values match.');
-    return true;
+    return { changed: true, config: currentConfig, updates: [] };
   }
 
   if (packageChanged) {
-    await assertWorktreeMatchesIndex(
-      projectRoot,
-      workflowPath,
-      indexWorkflowSource,
-    );
     const updated = updateWorkflowSource(
       indexWorkflowSource,
       currentConfig.cron,
       currentConfig.timezone,
     );
-    if (updated !== indexWorkflowSource) {
-      await writeFile(currentConfig.workflowFile, updated, 'utf8');
-      runGit(projectRoot, ['add', '--', workflowPath]);
-      console.log('Staged workflow schedule updated from package.json.');
-    }
-    return true;
+    const updates =
+      updated === indexWorkflowSource
+        ? []
+        : [
+            await prepareFileUpdate(
+              projectRoot,
+              workflowPath,
+              indexWorkflowSource,
+              updated,
+            ),
+          ];
+    return { changed: true, config: currentConfig, updates };
   }
 
-  const { schedule } = parseCronExpression(currentWorkflowValues.cron);
+  const parsedWorkflow = parseCronExpression(currentWorkflowValues.cron);
   validateTimezone(currentWorkflowValues.timezone);
-  await assertWorktreeMatchesIndex(
-    projectRoot,
-    'package.json',
-    indexPackageSource,
-  );
-  const updated = updatePackageSource(
+  const schedule = parsedWorkflow.schedule as ReleaseSchedule;
+  const updatedPackage = updatePackageSource(
     indexPackageSource,
     schedule,
     currentWorkflowValues.timezone,
   );
-  if (updated !== indexPackageSource) {
-    await writeFile(currentConfig.packagePath, updated, 'utf8');
-    runGit(projectRoot, ['add', '--', 'package.json']);
-    console.log('Staged package.json schedule updated from workflow.');
+  const updates =
+    updatedPackage === indexPackageSource
+      ? []
+      : [
+          await prepareFileUpdate(
+            projectRoot,
+            'package.json',
+            indexPackageSource,
+            updatedPackage,
+          ),
+        ];
+  const effectiveConfig = {
+    ...currentConfig,
+    schedule,
+    cron: parsedWorkflow.normalized,
+    minute: schedule.minute,
+    hour: schedule.hour,
+    timezone: currentWorkflowValues.timezone,
+  };
+  return { changed: true, config: effectiveConfig, updates };
+};
+
+// 非 Hook 使用者仍可单独执行暂存区同步；所有文件内容均通过精确 blob 暂存。
+// Keep the staged-sync API for callers that do not need README refresh.
+export const syncStagedChanges = async (projectRoot = root) => {
+  const plan = await prepareStagedSyncPlan(projectRoot);
+  if (!plan.changed) return false;
+  for (const update of plan.updates) {
+    await applyPreparedFileUpdate(projectRoot, update);
   }
   return true;
 };
 
-// 同步后只刷新两个 Schedule 徽章；配置始终来自暂存区，避免读取未暂存的 JSON 编辑。
-// Refresh only Schedule badges after sync, using the index as the source of truth.
+// 先完成所有目标文件与 README 的检查，再开始任何写入或 Index 更新。
+// Preflight every output before the first worktree write or index update.
 export const syncStagedChangesAndRefresh = async (projectRoot = root) => {
-  const changed = await syncStagedChanges(projectRoot);
-  if (!changed) return false;
-
-  const stagedPackageSource = readGitFile(projectRoot, ':package.json');
-  if (stagedPackageSource === null) {
-    throw new Error('package.json is missing from the Git index.');
+  const plan = await prepareStagedSyncPlan(projectRoot);
+  if (!plan.changed) return false;
+  if (plan.config === null) {
+    throw new Error('Missing effective release configuration for synchronization.');
   }
-  const config = getReleaseConfigFromSource(projectRoot, stagedPackageSource);
+
   const readmePath = resolve(projectRoot, 'README.md');
   const indexReadme = readGitFile(projectRoot, ':README.md');
   if (indexReadme === null) {
@@ -581,21 +723,36 @@ export const syncStagedChangesAndRefresh = async (projectRoot = root) => {
   }
 
   const { renderReleaseBadges } = await import('./updateReadMeMd');
-  const updatedIndexReadme = renderReleaseBadges(indexReadme, config);
+  const updatedIndexReadme = renderReleaseBadges(indexReadme, plan.config);
+  let readmeUpdate: PreparedFileUpdate | null = null;
 
-  // Index 中的徽章已正确时不检查工作区，允许保留与徽章无关的未暂存编辑。
-  // If indexed badges already match, leave unrelated unstaged worktree edits untouched.
-  if (updatedIndexReadme === indexReadme) return true;
+  // Index 徽章已正确时不读取或覆盖工作区，允许保留无关未暂存编辑。
+  // If indexed badges already match, preserve unrelated unstaged README edits.
+  if (updatedIndexReadme !== indexReadme) {
+    // 同一个 README 快照既用于 Index 比较，也用于渲染，避免检查后重新读取不同内容。
+    // Compare and render from the same single README snapshot.
+    const readmeSource = await readFile(readmePath, 'utf8');
+    if (readmeSource !== indexReadme && readmeSource !== updatedIndexReadme) {
+      throw new Error(
+        'README.md has unstaged edits; stage or resolve them before schedule synchronization.',
+      );
+    }
+    readmeUpdate = {
+      path: 'README.md',
+      indexSource: indexReadme,
+      worktreeSource: readmeSource,
+      updatedSource: updatedIndexReadme,
+    };
+  }
 
-  // Index 徽章仍旧时，工作区必须与 Index 一致，不能让未暂存的手动徽章掩盖提交内容。
-  // If indexed badges are stale, require a clean target before writing to prevent unstaged edits masking the commit.
-  await assertWorktreeMatchesIndex(projectRoot, 'README.md', indexReadme);
-  const readmeSource = await readFile(readmePath, 'utf8');
-  const updatedReadme = renderReleaseBadges(readmeSource, config);
-  await assertUnchanged(readmePath, readmeSource);
-  await writeFile(readmePath, updatedReadme, 'utf8');
-  runGit(projectRoot, ['add', '--', 'README.md']);
-  console.log('Staged README Schedule badges updated.');
+  // README 与 counterpart 均已完成预检；现在才写入和精确暂存生成内容。
+  // All outputs are preflighted; now write and stage only the generated blobs.
+  for (const update of plan.updates) {
+    await applyPreparedFileUpdate(projectRoot, update);
+  }
+  if (readmeUpdate !== null) {
+    await applyPreparedFileUpdate(projectRoot, readmeUpdate);
+  }
   return true;
 };
 
