@@ -39,6 +39,15 @@ jobs:
             exit 1
           fi
 
+          # Exercise early-match behavior with a multi-megabyte changed-file list.
+          # 用多 MB 的文件列表验证提前命中时 grep 不会因上游管道退出而误判。
+          large_changed_files="$(awk 'BEGIN { print "package.json"; for (i = 0; i < 200000; i++) print "ignored/file.txt" }')"
+          if ! grep -Eq "$hook_e2e_pattern" <<< "$large_changed_files"; then
+            echo "Large changed-file input probe failed."
+            exit 1
+          fi
+
+          echo "Large changed-file input probe passed."
           if grep -Eq "$hook_e2e_pattern" <<< "$changed_files"; then
             echo "run=true" >> "$GITHUB_OUTPUT"
             echo "Git Hook integration files changed; E2E will run."
