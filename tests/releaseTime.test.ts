@@ -578,7 +578,18 @@ describe('read-only schedule validation', () => {
     git(root, ['add', '--', '.github/workflows/build_release.yml']);
     git(root, ['commit', '-m', 'test: record invalid historical workflow']);
 
-    await setWorkflow(root, '0 6 * * *', 'UTC');
+    await writeFile(
+      workflowPath,
+      [
+        'name: release',
+        'on:',
+        '  schedule:',
+        "    - cron: '0 6 * * *'",
+        "      timezone: 'UTC'",
+        '  workflow_dispatch:',
+        '',
+      ].join('\\n'),
+    );
     git(root, ['add', '--', '.github/workflows/build_release.yml']);
     await expect(syncStagedChanges(root)).resolves.toBe(true);
     const stagedPackage = JSON.parse(git(root, ['show', ':package.json']));
