@@ -397,6 +397,7 @@
 - [x] CodeRabbit Offset timezone：原评论 `5068445188` → 回复 `5070377278`；R5 加强后已更新同一回复，补充 `+HH:MM`、`+HH`、`+HHMM`、`-HH` 覆盖范围。
 - [x] R6 / R7 汇总 PR 评论：`8139233951`。
 - [x] 以上 8 条记录均通过 GitHub PR 时间线核验。未手动 Resolve Review Thread；不删除或改写评论。
+
 ### 最终执行状态
 
 - [x] R1–R7 实现与回归测试已完成；R5 后续 offset 补充也已修复并通过 CI。
